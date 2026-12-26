@@ -49,16 +49,15 @@ public final class Anim {
         float amp = mod.amp();
         float s = chat ? 1 : 1 - 0.2f * amp * (1 - e);
         float cx = ctx.method_51421() / 2f, cy = ctx.method_51443() / 2f;
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_46416(cx, cy + (1 - e) * amp * (chat ? 24f : 48f), 0);
-        m.method_22905(s, s, 1f);
-        m.method_46416(-cx, -cy, 0);
+        Compat.push(ctx);
+        Compat.translate(ctx, cx, cy + (1 - e) * amp * (chat ? 24f : 48f));
+        Compat.scale(ctx, s, s);
+        Compat.translate(ctx, -cx, -cy);
         pushed = true;
     }
 
     public static void screenEnd(Object screen, class_332 ctx) {
-        if (pushed) ctx.method_51448().method_22909();
+        if (pushed) Compat.pop(ctx);
         pushed = false;
         GuiSwitch mod = GuiSwitch.instance;
         if (mod == null || screen instanceof Menu || screen instanceof Editor || screen instanceof Quick) return;
@@ -114,11 +113,10 @@ public final class Anim {
             grow = 1 + (grow - 1) * amp;
             float dx = (1 - e) * side * 60 * amp, dy = (1 - e) * (list ? 60 : 30) * amp;
             if (Math.abs(grow - 1) > 0.002f || Math.abs(dy) > 0.05f) {
-                class_4587 m = ctx.method_51448();
-                m.method_22903();
-                m.method_46416(cx + dx, cy + dy, 0);
-                m.method_22905(grow, grow, 1f);
-                m.method_46416(-cx, -cy, 0);
+                Compat.push(ctx);
+                Compat.translate(ctx, cx + dx, cy + dy);
+                Compat.scale(ctx, grow, grow);
+                Compat.translate(ctx, -cx, -cy);
                 push = true;
             }
         }
@@ -127,7 +125,7 @@ public final class Anim {
 
     public static void widgetEnd(class_332 ctx) {
         widgetDepth = Math.max(0, widgetDepth - 1);
-        if (!WIDGETS.isEmpty() && WIDGETS.pop()) ctx.method_51448().method_22909();
+        if (!WIDGETS.isEmpty() && WIDGETS.pop()) Compat.pop(ctx);
     }
 
     /** true kalau latar gelap layar di dalam dunia harus disembunyikan. */

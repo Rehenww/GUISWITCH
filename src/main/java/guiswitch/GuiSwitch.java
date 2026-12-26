@@ -69,16 +69,11 @@ public class GuiSwitch implements ClientModInitializer {
     public void onInitializeClient() {
         instance = this;
         load();
-        class_304 quick = KeyBindingHelper.registerKeyBinding(new class_304(
-                "key.guiswitch.quick", class_3675.class_307.field_1668, 93, "category.guiswitch"));
-        class_304 toggle = KeyBindingHelper.registerKeyBinding(new class_304(
-                "key.guiswitch.toggle", class_3675.class_307.field_1668, 344, "category.guiswitch"));
-        class_304 edit = KeyBindingHelper.registerKeyBinding(new class_304(
-                "key.guiswitch.open", class_3675.class_307.field_1668, 77, "category.guiswitch"));
-        class_304 random = KeyBindingHelper.registerKeyBinding(new class_304(
-                "key.guiswitch.random", class_3675.class_307.field_1668, 78, "category.guiswitch"));
-        class_304 expand = KeyBindingHelper.registerKeyBinding(new class_304(
-                "key.guiswitch.island", class_3675.class_307.field_1668, 73, "category.guiswitch"));
+        class_304 quick = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.quick", 93));
+        class_304 toggle = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.toggle", 344));
+        class_304 edit = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.open", 77));
+        class_304 random = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.random", 78));
+        class_304 expand = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.island", 73));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
                 island.tick(client);
@@ -109,21 +104,7 @@ public class GuiSwitch implements ClientModInitializer {
                 }
             }
         });
-        try {
-            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.BLOCK_OUTLINE.register(BlockGlow::draw);
-        } catch (Throwable t) {
-            System.err.println("[GuiSwitch] Block outline is not available: " + t);
-        }
-        try {
-            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(World::drawClouds);
-        } catch (Throwable t) {
-            System.err.println("[GuiSwitch] Cirrus clouds are not available: " + t);
-        }
-        try {
-            net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents.AFTER_ENTITIES.register(c -> waypoints.beam(c));
-        } catch (Throwable t) {
-            System.err.println("[GuiSwitch] Waypoint beam is not available: " + t);
-        }
+        Compat.registerWorld(this);
         try {
             net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> chat(message));
         } catch (Throwable t) {
@@ -203,23 +184,22 @@ public class GuiSwitch implements ClientModInitializer {
         corner = number(key + ".r", -1);
         fade = Math.max(20, Math.min(100, number("hud.alpha", 100))) / 100f
                 * Math.max(20, Math.min(100, number(key + ".a", 100))) / 100f;
-        class_4587 m = ctx.method_51448();
         boolean push = own != 1 || pulse != 1;
         if (push) {
             int[] s = sizes[i] != null ? sizes[i] : new int[] { 60, 16 };
             float cx = x + s[0] / 2f, cy = y + s[1] / 2f;
-            m.method_22903();
-            m.method_46416(x, y, 0);
-            m.method_22905(own, own, 1f);
-            m.method_46416(-x, -y, 0);
-            m.method_46416(cx, cy, 0);
-            m.method_22905(pulse, pulse, 1f);
-            m.method_46416(-cx, -cy, 0);
+            Compat.push(ctx);
+            Compat.translate(ctx, x, y);
+            Compat.scale(ctx, own, own);
+            Compat.translate(ctx, -x, -y);
+            Compat.translate(ctx, cx, cy);
+            Compat.scale(ctx, pulse, pulse);
+            Compat.translate(ctx, -cx, -cy);
         }
         try {
             return element(key, ctx, mc, x, y);
         } finally {
-            if (push) m.method_22909();
+            if (push) Compat.pop(ctx);
             tint = 0;
             fade = 1;
             corner = -1;
@@ -344,7 +324,7 @@ public class GuiSwitch implements ClientModInitializer {
     private int[] itemName(class_332 ctx, class_327 font, class_746 p, int x, int y) {
         class_1799 stack = p.method_6047();
         String name = stack.method_7960() ? "" : stack.method_7964().getString();
-        String id = p.method_31548().field_7545 + name;
+        String id = Compat.slot(p.method_31548()) + name;
         long now = System.currentTimeMillis();
         if (!id.equals(lastItem)) {
             lastItem = id;
@@ -788,15 +768,14 @@ public class GuiSwitch implements ClientModInitializer {
         if (down && press[i] < 0.05f) pressedAt[i] = ms;
         press[i] = Ui.approach(press[i], down ? 1 : 0, dt, down ? 30 : 9);
         float v = press[i];
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_46416(x + w / 2f, y + 8, 0);
-        m.method_22905(1 - 0.12f * v, 1 - 0.12f * v, 1f);
-        m.method_46416(-x - w / 2f, -y - 8, 0);
+        Compat.push(ctx);
+        Compat.translate(ctx, x + w / 2f, y + 8);
+        Compat.scale(ctx, 1 - 0.12f * v, 1 - 0.12f * v);
+        Compat.translate(ctx, -x - w / 2f, -y - 8);
         box(ctx, x, y, w, 16, 5, 1);
         if (v > 0.02f) Ui.round(ctx, x + 1, y + 1, w - 2, 14, Math.min(7, cornerFor(type())), Ui.alpha(accent(), 0.8f * v));
         draw(ctx, font, label, x + (w - font.method_1727(label)) / 2 + 1, y + 4, WHITE);
-        m.method_22909();
+        Compat.pop(ctx);
         float ripple = (ms - pressedAt[i]) / 350f;
         if (ripple < 1 && on("anim.popup") && Theme.fx()) {
             int g = Math.round(Ui.easeOut(ripple) * 5);

@@ -426,7 +426,6 @@ final class Island {
         int cx = Math.max(half + 2, Math.min(x + 100, ctx.method_51421() - half - 2));
         int left = cx - w / 2;
 
-        class_4587 m = ctx.method_51448();
         // detik sejak notifikasi terbaru masuk
         float fresh = notes.isEmpty() || !lively ? 9 : (ms - notes.get(0).born) * mod.speed() / 1000f;
         float pop = fresh < 0.5f ? (float) Math.sin(fresh * Math.PI * 4) * (0.5f - fresh) * 0.16f : 0;
@@ -434,10 +433,10 @@ final class Island {
         boolean danger = first >= HEALTH && first <= TOOL || first == DEATH || first == MOB;
         float shake = fresh < 0.6f && danger ? (float) Math.sin(fresh * 60) * (0.6f - fresh) * 7 : 0;
         float slideIn = (1 - shown) * -(y + h * scale + 6);
-        m.method_22903();
-        m.method_46416(cx + shake, y + slideIn, 0);
-        m.method_22905(scale * (1 + pop), scale * (1 + pop), 1f);
-        m.method_46416(-cx, -y, 0);
+        Compat.push(ctx);
+        Compat.translate(ctx, cx + shake, y + slideIn);
+        Compat.scale(ctx, scale * (1 + pop), scale * (1 + pop));
+        Compat.translate(ctx, -cx, -y);
         int capRound = Math.min(h / 2, GuiSwitch.corner >= 0 ? GuiSwitch.corner : mod.number("hud.round", 11));
         if (fresh < 0.7f && fx) { // cincin cahaya melebar
             int grow = 1 + Math.round(Ui.easeOut(fresh / 0.7f) * 9);
@@ -501,13 +500,13 @@ final class Island {
                 float pulse = lively ? Ui.spring((ms - n.born) * mod.speed() / 380f) : 1;
                 int slide = away + (lively ? Math.round((1 - Ui.easeOut((ms - n.born) * mod.speed() / 320f)) * 24) : 0);
                 if (a > 0.5f) {
-                    m.method_22903();
-                    m.method_46416(left + 16, ny + 11, 0);
-                    m.method_22905(Math.max(0.05f, pulse), Math.max(0.05f, pulse), 1f);
-                    m.method_46416(-left - 16, -ny - 11, 0);
+                    Compat.push(ctx);
+                    Compat.translate(ctx, left + 16, ny + 11);
+                    Compat.scale(ctx, Math.max(0.05f, pulse), Math.max(0.05f, pulse));
+                    Compat.translate(ctx, -left - 16, -ny - 11);
                     if (n.stack != null) ctx.method_51427(n.stack, left + 8, ny + 3);
                     else icon(ctx, n.type, left + 8, ny + 3, n.color);
-                    m.method_22909();
+                    Compat.pop(ctx);
                 }
                 Ui.text(ctx, font, n.text, left + 29 + slide, ny + 2, 1, Ui.alpha(GuiSwitch.WHITE, a));
                 float blink = danger ? 0.65f + 0.35f * (float) Math.sin(ms / 110.0) : 1;
@@ -528,7 +527,7 @@ final class Island {
             ctx.method_25294(left + 10, y + h - 3, left + 10 + Math.round((w - 20) * rest), y + h - 2,
                     Ui.alpha(notes.get(0).color, 0.95f));
         }
-        m.method_22909();
+        Compat.pop(ctx);
         area[0] = cx - Math.round(w * scale / 2);
         area[1] = y;
         area[2] = cx + Math.round(w * scale / 2);

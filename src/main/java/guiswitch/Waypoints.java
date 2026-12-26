@@ -1,6 +1,5 @@
 package guiswitch;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.*;
 
 import java.util.*;
@@ -283,7 +282,7 @@ final class Waypoints {
         try {
             class_746 p = mc.field_1724;
             class_4184 camera = mc.field_1773.method_19418();
-            class_243 eye = camera.method_19326();
+            class_243 eye = Compat.cameraPos(camera);
             double yaw = Math.toRadians(camera.method_19330()), pitch = Math.toRadians(camera.method_19329());
             double sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
             int fov = 70;
@@ -334,14 +333,12 @@ final class Waypoints {
     }
 
     /** Tiang cahaya di waypoint yang dilacak. */
-    void beam(WorldRenderContext context) {
+    void beam(class_4597 consumers, class_4587.class_4665 entry, class_243 camera) {
         if (beamBroken || !mod.on("wp.beam")) return;
         try {
             class_310 mc = class_310.method_1551();
             Point w = target();
-            class_4597 consumers = context.consumers();
             if (w == null || consumers == null || mc.field_1687 == null || !w.dim.equals(dimension(mc))) return;
-            class_243 camera = context.camera().method_19326();
             double dx = w.x + 0.5 - camera.field_1352, dz = w.z + 0.5 - camera.field_1350;
             double dist = Math.sqrt(dx * dx + dz * dz);
             if (dist < 4) return;
@@ -355,8 +352,7 @@ final class Waypoints {
             float x = (float) dx, z = (float) dz, half = (float) Math.max(0.2, dist * 0.004);
             float low = (float) (w.y - camera.field_1351), high = low + 128;
             int strong = tint(w) & 0xFFFFFF | 0x90000000, faint = tint(w) & 0xFFFFFF | 0x08000000;
-            class_4588 out = consumers.getBuffer(class_1921.method_49042());
-            class_4587.class_4665 entry = context.matrixStack().method_23760();
+            class_4588 out = consumers.getBuffer(Compat.quads());
             for (int side = 0; side < 2; side++) {
                 float ox = side == 0 ? half : 0, oz = side == 0 ? 0 : half;
                 out.method_56824(entry, x - ox, low, z - oz).method_39415(strong);

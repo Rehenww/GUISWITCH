@@ -5,7 +5,7 @@ import net.minecraft.*;
 import java.util.*;
 
 /** Island yang diperbesar dan bisa disentuh: status, notifikasi, dan tombol cepat. */
-public class IslandScreen extends class_437 {
+public class IslandScreen extends BaseScreen {
     private static final int V = 360, W = 320, ROWS = 5, GREY = 0xFF8D95A6, WHITE = 0xFFF2F4F8;
     private final GuiSwitch mod;
     private final long openedAt = System.nanoTime();
@@ -68,9 +68,8 @@ public class IslandScreen extends class_437 {
         int vw = Math.round(ctx.method_51421() / scale);
         hits.clear();
         actions.clear();
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_22905(scale, scale, 1f);
+        Compat.push(ctx);
+        Compat.scale(ctx, scale, scale);
         ctx.method_25294(0, 0, vw + 1, V + 1, Ui.alpha(0x80000000, open * (1 - close)));
 
         List<Island.Entry> notes = new ArrayList<>();
@@ -88,7 +87,7 @@ public class IslandScreen extends class_437 {
         Ui.surface(ctx, left, top, w, h, 12, 1);
         float a = Ui.clamp((open - 0.45f) / 0.55f) * (1 - Ui.clamp(close * 2));
         if (a > 0.03f) content(ctx, font, mc, p, notes, (vw - W) / 2, top, top + h, a);
-        m.method_22909();
+        Compat.pop(ctx);
     }
 
     private void text(class_332 ctx, class_327 font, String s, float x, float y, int color, float a) {
@@ -192,7 +191,7 @@ public class IslandScreen extends class_437 {
     }
 
     @Override
-    public boolean method_25402(double x, double y, int button) {
+    protected boolean click(double x, double y, int button) {
         if (closingAt != 0) return true;
         double vx = x / scale, vy = y / scale;
         for (int i = 0; i < hits.size(); i++) {

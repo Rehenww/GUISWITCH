@@ -1,6 +1,5 @@
 package guiswitch;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.*;
 
 import java.util.Random;
@@ -33,6 +32,10 @@ public final class World {
 
     private static class_243 shade(int color, double light) {
         return new class_243((color >> 16 & 255) / 255.0 * light, (color >> 8 & 255) / 255.0 * light, (color & 255) / 255.0 * light);
+    }
+
+    public static boolean inOverworld() {
+        return overworld;
     }
 
     /** Dipakai mixin: warna langit. */
@@ -99,22 +102,18 @@ public final class World {
         return out;
     }
 
-    static void drawClouds(WorldRenderContext context) {
+    static void drawClouds(class_4597 consumers, class_4587.class_4665 entry, class_243 camera, class_243 color) {
         if (broken || clouds != 1 || !overworld) return;
         try {
-            class_4597 consumers = context.consumers();
             if (consumers == null) return;
-            class_243 color = context.world().method_23785(1f);
             int rgb = channel(color.field_1352) << 16 | channel(color.field_1351) << 8 | channel(color.field_1350);
-            class_243 camera = context.camera().method_19326();
             // jarak pandang kecil: seluruh lapisan diperkecil supaya tidak terpotong
             int chunks = class_310.method_1551().field_1690.method_38521();
             float scale = Math.max(0.2f, Math.min(1, chunks * 64f / 420f));
             float height = (float) Math.max(70, 230 - camera.field_1351);
             height = Math.min(height, HEIGHT) * scale;
             double drift = (System.currentTimeMillis() % 640_000_000L) * 0.0015;
-            class_4588 out = consumers.getBuffer(class_1921.method_49042());
-            class_4587.class_4665 entry = context.matrixStack().method_23760();
+            class_4588 out = consumers.getBuffer(Compat.quads());
             for (float[] s : STREAKS) {
                 float ox = wrap(s[0] + drift - camera.field_1352), oz = wrap(s[1] - camera.field_1350);
                 if (ox * ox + oz * oz > (REACH + 130) * (REACH + 130)) continue;

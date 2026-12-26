@@ -3,7 +3,7 @@ package guiswitch;
 import net.minecraft.*;
 
 /** Layar untuk menggeser elemen HUD dengan mouse atau jari. */
-public class Editor extends class_437 {
+public class Editor extends BaseScreen {
     private final GuiSwitch mod;
     private final int[][] boxes = new int[GuiSwitch.KEYS.length][]; // x, y, lebar, tinggi
     private final int[][] buttons = new int[9][];
@@ -142,7 +142,7 @@ public class Editor extends class_437 {
     }
 
     @Override
-    public boolean method_25402(double mx, double my, int button) {
+    protected boolean click(double mx, double my, int button) {
         for (int i = 3; i < 9; i++) {
             if (inside(buttons[i], mx, my)) {
                 style(i);
@@ -176,14 +176,14 @@ public class Editor extends class_437 {
     }
 
     @Override
-    public boolean method_25403(double mx, double my, int button, double dx, double dy) {
+    protected boolean drag(double mx, double my, int button, double dx, double dy) {
         if (!dragging) return false;
         drag(mx, my);
         return true;
     }
 
     @Override
-    public boolean method_25406(double mx, double my, int button) {
+    protected boolean release(double mx, double my, int button) {
         dragging = false;
         return true;
     }

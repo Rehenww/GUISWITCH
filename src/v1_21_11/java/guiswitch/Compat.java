@@ -1,0 +1,66 @@
+package guiswitch;
+
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.*;
+
+/** Bagian yang berbeda antar versi Minecraft (1.21.11). */
+public final class Compat {
+    private Compat() {}
+
+    /** Warna awan terakhir dari game, dicatat CloudMixin. */
+    public static int clouds = 0xFFFFFFFF;
+
+    private static class_304.class_11900 category;
+
+    static void push(class_332 ctx) { ctx.method_51448().pushMatrix(); }
+
+    static void pop(class_332 ctx) { ctx.method_51448().popMatrix(); }
+
+    static void translate(class_332 ctx, float x, float y) { ctx.method_51448().translate(x, y); }
+
+    static void scale(class_332 ctx, float x, float y) { ctx.method_51448().scale(x, y); }
+
+    static class_304 key(String id, int code) {
+        if (category == null) {
+            category = class_304.class_11900.method_74698(class_2960.method_60655("guiswitch", "main"));
+        }
+        return new class_304(id, class_3675.class_307.field_1668, code, category, 0);
+    }
+
+    static int slot(class_1661 inventory) { return inventory.method_67532(); }
+
+    static void slot(class_1661 inventory, int value) { inventory.method_61496(value); }
+
+    static class_243 cameraPos(class_4184 camera) { return camera.method_71156(); }
+
+    static class_1921 quads() { return class_12249.method_76023(); }
+
+    static void lineWidth(class_4588 lines) { lines.method_75298(2.5f); }
+
+    static void registerWorld(GuiSwitch mod) {
+        try {
+            WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
+                class_243 camera = context.worldState().field_63082.field_63078;
+                return BlockGlow.draw(context.consumers().getBuffer(class_12249.method_76015()),
+                        context.matrices().method_23760(), outline.comp_4935(), outline.comp_4932(),
+                        camera.field_1352, camera.field_1351, camera.field_1350);
+            });
+        } catch (Throwable t) {
+            System.err.println("[GuiSwitch] Block outline is not available: " + t);
+        }
+        try {
+            WorldRenderEvents.AFTER_ENTITIES.register(context -> {
+                class_4597 consumers = context.consumers();
+                if (consumers == null) return;
+                class_4587.class_4665 entry = context.matrices().method_23760();
+                class_243 camera = context.worldState().field_63082.field_63078;
+                class_243 color = new class_243((clouds >> 16 & 255) / 255.0, (clouds >> 8 & 255) / 255.0,
+                        (clouds & 255) / 255.0);
+                World.drawClouds(consumers, entry, camera, color);
+                mod.waypoints.beam(consumers, entry, camera);
+            });
+        } catch (Throwable t) {
+            System.err.println("[GuiSwitch] Cirrus clouds and waypoint beam are not available: " + t);
+        }
+    }
+}

@@ -24,6 +24,6 @@ public final class RandomPlace {
         for (int i = 0; i < 9; i++) {
             if (inv.method_5438(i).method_7909() instanceof class_1747) slots[n++] = i;
         }
-        if (n > 0) inv.field_7545 = slots[RNG.nextInt(n)];
+        if (n > 0) Compat.slot(inv, slots[RNG.nextInt(n)]);
     }
 }

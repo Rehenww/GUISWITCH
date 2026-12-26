@@ -3,7 +3,7 @@ package guiswitch;
 import net.minecraft.*;
 
 /** Quick Menu: delapan tombol kaca melingkar. */
-public class Quick extends class_437 {
+public class Quick extends BaseScreen {
     private final GuiSwitch mod;
     private final long openedAt = System.nanoTime();
     private long closingAt;
@@ -71,7 +71,7 @@ public class Quick extends class_437 {
     }
 
     @Override
-    public boolean method_25402(double x, double y, int button) {
+    protected boolean click(double x, double y, int button) {
         if (closingAt != 0) return true;
         for (int i = 0; i < 8; i++) {
             if (!inside(boxes[i], x, y)) continue;

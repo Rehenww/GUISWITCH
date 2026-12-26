@@ -9,24 +9,26 @@ public final class Drops {
 
     private static boolean broken;
 
-    /** Dipakai mixin; true berarti gambar bawaan tidak diperlukan. */
-    public static boolean render(class_1542 entity, float delta, class_4587 matrices, class_4597 consumers, int light) {
+    public static int mode() {
         GuiSwitch mod = GuiSwitch.instance;
-        if (broken || mod == null) return false;
+        if (broken || mod == null) return 0;
         int mode = mod.number("drops", 1);
-        if (mode != 1 && mode != 2) return false;
+        return mode == 1 || mode == 2 ? mode : 0;
+    }
+
+    public static void failed(Throwable t) {
+        broken = true;
+        System.err.println("[GuiSwitch] 3D dropped items disabled after an error:");
+        t.printStackTrace();
+    }
+
+    /** Menyusun posisi salinan item; {@code one} menggambar satu model. */
+    public static boolean draw(class_4587 matrices, int mode, float age, int id, boolean resting, int count, boolean block,
+            Runnable one) {
         int pushed = 0;
         try {
-            class_1799 stack = entity.method_6983();
-            if (stack.method_7960()) return false;
-            class_310 mc = class_310.method_1551();
-            class_918 renderer = mc.method_1480();
-            int id = entity.method_5628();
-            class_1087 model = renderer.method_4019(stack, mc.field_1687, null, id);
-            boolean block = model.method_4712();
-            float age = entity.method_6985() + delta, spin = id * 2.39996f;
-            boolean resting = entity.method_24828() || entity.method_5799();
-            int count = stack.method_7947(), copies = count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
+            float spin = id * 2.39996f;
+            int copies = count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
             matrices.method_22903();
             pushed++;
             if (mode == 2) { // melayang dan berputar seperti bawaan, hanya lebih tebal
@@ -58,16 +60,13 @@ public final class Drops {
                     matrices.method_22905(1, 1, 3f);
                     matrices.method_46416(0, -0.125f, 0); // membatalkan angkatan bawaan model
                 }
-                renderer.method_23179(stack, class_811.field_4318, false, matrices, consumers, light,
-                        class_4608.field_21444, model);
+                one.run();
                 matrices.method_22909();
                 pushed--;
             }
             return true;
         } catch (Throwable t) {
-            broken = true;
-            System.err.println("[GuiSwitch] 3D dropped items disabled after an error:");
-            t.printStackTrace();
+            failed(t);
             return false;
         } finally {
             while (pushed-- > 0) matrices.method_22909();

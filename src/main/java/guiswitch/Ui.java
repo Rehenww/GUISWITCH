@@ -77,11 +77,10 @@ public final class Ui {
         if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
         // pengaturan "Menu corners": hanya untuk kartu, tombol, dan jendela (bukan titik dan sakelar)
         if (w >= 14 && h >= 14) r = Math.min(20, Math.round(r * menuCorner() / 6f));
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_22905(0.5f, 0.5f, 1f);
+        Compat.push(ctx);
+        Compat.scale(ctx, 0.5f, 0.5f);
         round(ctx, x * 2, y * 2, w * 2, h * 2, r * 2, color);
-        m.method_22909();
+        Compat.pop(ctx);
     }
 
     static int menuCorner() {
@@ -163,11 +162,10 @@ public final class Ui {
 
     public static void text(class_332 ctx, class_327 font, String s, float x, float y, float scale, int color) {
         if ((color >>> 24) < 8) return; // font vanilla menganggap alpha kecil = pekat
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_46416(x, y, 0);
-        m.method_22905(scale, scale, 1f);
+        Compat.push(ctx);
+        Compat.translate(ctx, x, y);
+        Compat.scale(ctx, scale, scale);
         ctx.method_27535(font, class_2561.method_43470(s), 0, 0, color);
-        m.method_22909();
+        Compat.pop(ctx);
     }
 }

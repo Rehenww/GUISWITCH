@@ -1,6 +1,5 @@
 package guiswitch;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.*;
 
 /** Outline pelangi pada blok yang sedang ditunjuk, menggantikan garis hitam bawaan. */
@@ -17,14 +16,11 @@ final class BlockGlow {
     private static long seenAt, movedAt;
 
     /** false berarti garis bawaan tidak perlu digambar. */
-    static boolean draw(WorldRenderContext context, WorldRenderContext.BlockOutlineContext block) {
+    static boolean draw(class_4588 lines, class_4587.class_4665 entry, class_265 shape, class_2338 pos,
+            double camX, double camY, double camZ) {
         GuiSwitch mod = GuiSwitch.instance;
         if (broken || mod == null || !mod.on("blockrgb")) return true;
         try {
-            class_2338 pos = block.blockPos();
-            class_265 shape = block.blockState().method_26218(context.world(), pos);
-            class_4588 lines = block.vertexConsumer();
-            class_4587.class_4665 entry = context.matrixStack().method_23760();
             int px = pos.method_10263(), py = pos.method_10264(), pz = pos.method_10260();
             long nano = System.nanoTime(), ms = System.currentTimeMillis();
             float dt = Math.min(0.1f, (nano - seenAt) / 1e9f);
@@ -47,9 +43,9 @@ final class BlockGlow {
                 sy += (py - sy) * k;
                 sz += (pz - sz) * k;
             }
-            float ox = (float) (sx - block.cameraX());
-            float oy = (float) (sy - block.cameraY());
-            float oz = (float) (sz - block.cameraZ());
+            float ox = (float) (sx - camX);
+            float oy = (float) (sy - camY);
+            float oz = (float) (sz - camZ);
             // garis sedikit mengembang lalu pas saat pindah blok
             float since = (ms - movedAt) / 220f;
             float swell = since < 1 && mod.on("anim.block") ? 0.05f * (1 - since) * (1 - since) : 0;
@@ -91,6 +87,7 @@ final class BlockGlow {
                 lines.method_56824(entry, ox + x, oy + y, oz + z)
                         .method_1336(c >> 16 & 255, c >> 8 & 255, c & 255, 255)
                         .method_60831(entry, nx, ny, nz);
+                Compat.lineWidth(lines);
             }
         }
     }

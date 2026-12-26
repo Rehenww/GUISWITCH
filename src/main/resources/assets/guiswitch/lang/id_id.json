@@ -4,5 +4,6 @@
   "key.guiswitch.random": "Toggle random block placing",
   "category.guiswitch": "GuiSwitch",
   "key.guiswitch.quick": "Open quick menu",
-  "key.guiswitch.island": "Expand Island"
+  "key.guiswitch.island": "Expand Island",
+  "key.category.guiswitch.main": "GuiSwitch"
 }

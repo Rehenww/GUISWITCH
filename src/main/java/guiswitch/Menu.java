@@ -7,7 +7,7 @@ import java.util.function.IntConsumer;
 import net.minecraft.*;
 
 /** Control Center. Semua koordinat memakai tinggi virtual 360. */
-public class Menu extends class_437 {
+public class Menu extends BaseScreen {
     private static final int V = 360, GREY = 0xFF8D95A6, WHITE = 0xFFF2F4F8;
     private static int CARD = 0xFF1E212A, HOVER = 0xFF292E3A, OFF = 0xFF3A404E, SIDE = 0xFF0E1014;
     private static final int WIN_Y = 14, WIN_H = 332, NAV = 136;
@@ -145,21 +145,20 @@ public class Menu extends class_437 {
         }
         alpha = Ui.clamp(open * 2.2f) * (1 - close);
 
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_22905(scale, scale, 1f);
+        Compat.push(ctx);
+        Compat.scale(ctx, scale, scale);
         ctx.method_25294(0, 0, vw + 1, V + 1, a(0x99000000));
         winW = Math.min(vw - 24, 660);
         winX = (vw - winW) / 2;
         float zoom = 0.95f + 0.05f * Ui.spring(open) - 0.04f * close;
-        m.method_46416(vw / 2f, V / 2f, 0);
-        m.method_22905(zoom, zoom, 1f);
-        m.method_46416(-vw / 2f, -V / 2f, 0);
+        Compat.translate(ctx, vw / 2f, V / 2f);
+        Compat.scale(ctx, zoom, zoom);
+        Compat.translate(ctx, -vw / 2f, -V / 2f);
         Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
         sidebar(winX);
         panel(winX + NAV, winW - NAV);
         closeButton(winX + winW - 30, WIN_Y + 8);
-        m.method_22909();
+        Compat.pop(ctx);
     }
 
     private int a(int color) {
@@ -792,12 +791,11 @@ public class Menu extends class_437 {
         int py = y + 152, ph = 96;
         Ui.smooth(ctx, cx, py, cw, ph, 10, a(0xFF8FB4E8));
         ctx.method_25294(cx + cw / 2, py + 4, cx + cw - 4, py + ph - 4, a(0xFF39452F));
-        class_4587 m = ctx.method_51448();
-        m.method_22903();
-        m.method_46416(cx + cw / 2f, py + ph / 2f, 0);
-        m.method_22905(2f, 2f, 1f);
+        Compat.push(ctx);
+        Compat.translate(ctx, cx + cw / 2f, py + ph / 2f);
+        Compat.scale(ctx, 2f, 2f);
         if (alpha > 0.9f) Crosshair.draw(ctx, 0, 0, mod.on("cross.dynamic") ? (int) (Math.abs(System.currentTimeMillis() / 180 % 8 - 4)) : 0);
-        m.method_22909();
+        Compat.pop(ctx);
     }
 
     private void sound(int cx, int right, int two, int cw, int y, int step) {
@@ -1047,7 +1045,7 @@ public class Menu extends class_437 {
     }
 
     @Override
-    public boolean method_25402(double x, double y, int button) {
+    protected boolean click(double x, double y, int button) {
         if (closingAt != 0) return true;
         double vx = x / scale, vy = y / scale;
         clickAt = System.nanoTime();
@@ -1074,14 +1072,14 @@ public class Menu extends class_437 {
     }
 
     @Override
-    public boolean method_25403(double x, double y, int button, double dx, double dy) {
+    protected boolean drag(double x, double y, int button, double dx, double dy) {
         if (dragging == null) return false;
         slide(x / scale);
         return true;
     }
 
     @Override
-    public boolean method_25406(double x, double y, int button) {
+    protected boolean release(double x, double y, int button) {
         if (dragging != null) {
             dragging = null;
             mod.save();
@@ -1100,7 +1098,7 @@ public class Menu extends class_437 {
 
     /** Mengetik nama profil baru (keyboard). */
     @Override
-    public boolean method_25400(char c, int modifiers) {
+    protected boolean type(char c, int modifiers) {
         boolean letter = Character.isLetterOrDigit(c) || c == ' ' || c == '-' || c == '_';
         if (input != null) {
             if (letter && input.length() < 40) input += c;
@@ -1119,7 +1117,7 @@ public class Menu extends class_437 {
     }
 
     @Override
-    public boolean method_25404(int key, int scan, int modifiers) {
+    protected boolean key(int key, int scan, int modifiers) {
         if (input != null) {
             if (key == 259 && !input.isEmpty()) input = input.substring(0, input.length() - 1);
             else if (key == 257 || key == 335) finishInput();
