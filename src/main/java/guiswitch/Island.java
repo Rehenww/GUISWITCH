@@ -388,18 +388,18 @@ final class Island {
 
         if (!notes.isEmpty()) activeAt = ms;
         int type = islandType();
-        boolean capsule = type == GuiSwitch.DYNAMIC;
+        boolean capsule = type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
         boolean compact = !capsule && mod.on("island.compact") && notes.isEmpty() && ms - activeAt > 4000;
         String place = day;
         if (capsule) {
             String name = mc.field_1724 == null ? null : GuiSwitch.biomeName(mc, mc.field_1724);
-            if (name != null) place = day + "  " + name;
+            place = clock + "  " + (name == null ? day : name);
         }
         float wantW = compact ? font.method_1727(clock) + 26 : Math.max(200, font.method_1727(clock + day) + 90), wantH = 16;
-        if (capsule) wantW = Math.max(110, font.method_1727(place) + 30);
+        if (capsule) wantW = Math.max(110, font.method_1727(place) + 44);
         if (!notes.isEmpty()) {
             Note n = notes.get(0);
-            wantW = Math.max(wantW, Math.max(font.method_1727(n.text), font.method_1727(n.sub)) + 40);
+            wantW = Math.max(wantW, Math.max(font.method_1727(n.text), font.method_1727(n.sub)) + 46);
             for (int i = 1; i < notes.size(); i++) wantW = Math.max(wantW, font.method_1727(notes.get(i).text) + 40);
             wantH = 16 + 26 + (notes.size() - 1) * 11;
         }
@@ -422,7 +422,7 @@ final class Island {
         }
         int w = Math.round(width), h = Math.round(height);
         float scale = size();
-        int half = Math.round((w + (capsule ? 130 : 0)) * scale / 2);
+        int half = Math.round(w * scale / 2);
         int cx = Math.max(half + 2, Math.min(x + 100, ctx.method_51421() - half - 2));
         int left = cx - w / 2;
 
@@ -445,7 +445,9 @@ final class Island {
         }
         int alpha = Math.max(20, Math.min(100, mod.number("island.opacity", 75))) * 255 / 100;
         float opacity = alpha / 255f;
-        if (capsule) {
+        if (type == GuiSwitch.NEO) {
+            GuiSwitch.panel(ctx, type, left, y, w, h, capRound, opacity * 1.25f > 1 ? 1 : opacity * 1.25f);
+        } else if (capsule) {
             Ui.round(ctx, left, y, w, h, capRound, Math.min(255, alpha + 45) << 24 | 0x07090E);
             Ui.ring(ctx, left, y, w, h, capRound, 0x38FFFFFF);
         } else {
@@ -453,18 +455,17 @@ final class Island {
         }
 
         if (capsule) {
-            // jam di kiri, ping dan FPS di kanan, isi di dalam kapsul
-            GuiSwitch.draw(ctx, font, clock, left - 10 - font.method_1727(clock), y + 4, GuiSwitch.WHITE);
-            int ping = mc.field_1724 == null ? -1 : GuiSwitch.ping(mc, mc.field_1724);
-            int bars = ping < 0 ? 0 : ping < 100 ? 4 : ping < 200 ? 3 : ping < 400 ? 2 : 1;
+            // lencana matahari/bulan, jam dan tempat, lalu batang ekualiser yang bergerak
+            Ui.round(ctx, left + 3, y + 2, 12, 12, 6, Ui.alpha(night ? 0xFF9DB7FF : 0xFFFFC857, 0.3f));
+            Ui.round(ctx, left + 6, y + 5, 6, 6, 3, night ? 0xFF9DB7FF : 0xFFFFC857);
+            String title = font.method_1727(place) > w - 38 ? clock : place;
+            GuiSwitch.draw(ctx, font, title, left + 19, y + 4, GuiSwitch.WHITE);
+            int tone = notes.isEmpty() ? GuiSwitch.instance.accent() : notes.get(0).color;
+            double pace = !notes.isEmpty() ? 90.0 : speed > 1 ? 150.0 : 320.0;
             for (int i = 0; i < 4; i++) {
-                ctx.method_25294(left + w + 10 + i * 3, y + 9 - i * 2, left + w + 12 + i * 3, y + 11,
-                        i < bars ? GuiSwitch.WHITE : 0x60FFFFFF);
+                int bar = 2 + (int) Math.round(Math.abs(Math.sin(ms / pace + i * 1.3)) * (notes.isEmpty() && speed <= 1 ? 3 : 7));
+                ctx.method_25294(left + w - 19 + i * 3, y + 8 - (bar + 1) / 2, left + w - 17 + i * 3, y + 8 + bar / 2, tone);
             }
-            GuiSwitch.draw(ctx, font, mc.method_47599() + " fps", left + w + 26, y + 4, 0xFFD5DDE8);
-            Ui.round(ctx, left + 5, y + 3, 10, 10, 5, night ? 0xFF9DB7FF : 0xFFFFC857);
-            String title = font.method_1727(place) > w - 26 ? day : place;
-            GuiSwitch.draw(ctx, font, title, cx - font.method_1727(title) / 2 + 4, y + 4, GuiSwitch.WHITE);
         } else {
         // baris jam: titik matahari atau bulan, jam, hari, FPS
         int sun = night ? 0xFF9DB7FF : 0xFFFFC857;
@@ -504,16 +505,18 @@ final class Island {
                     Compat.translate(ctx, left + 16, ny + 11);
                     Compat.scale(ctx, Math.max(0.05f, pulse), Math.max(0.05f, pulse));
                     Compat.translate(ctx, -left - 16, -ny - 11);
+                    Ui.round(ctx, left + 5, ny, 22, 22, 6, Ui.alpha(n.color, 0.25f * a));
+                    Ui.ring(ctx, left + 5, ny, 22, 22, 6, Ui.alpha(n.color, 0.6f * a));
                     if (n.stack != null) ctx.method_51427(n.stack, left + 8, ny + 3);
                     else icon(ctx, n.type, left + 8, ny + 3, n.color);
                     Compat.pop(ctx);
                 }
-                Ui.text(ctx, font, n.text, left + 29 + slide, ny + 2, 1, Ui.alpha(GuiSwitch.WHITE, a));
+                Ui.text(ctx, font, n.text, left + 33 + slide, ny + 2, 1, Ui.alpha(GuiSwitch.WHITE, a));
                 float blink = danger ? 0.65f + 0.35f * (float) Math.sin(ms / 110.0) : 1;
-                Ui.text(ctx, font, n.sub, left + 29 + slide, ny + 12, 1, Ui.alpha(n.color, a * blink));
+                Ui.text(ctx, font, n.sub, left + 33 + slide, ny + 12, 1, Ui.alpha(n.color, a * blink));
                 if (n.frac >= 0) {
-                    Ui.round(ctx, left + 8, ny + 21, w - 16, 2, 1, Ui.alpha(0x40FFFFFF, a));
-                    Ui.round(ctx, left + 8, ny + 21, Math.max(2, Math.round((w - 16) * n.frac)), 2, 1, Ui.alpha(n.color, a));
+                    Ui.round(ctx, left + 8, ny + 23, w - 16, 2, 1, Ui.alpha(0x40FFFFFF, a));
+                    Ui.round(ctx, left + 8, ny + 23, Math.max(2, Math.round((w - 16) * n.frac)), 2, 1, Ui.alpha(n.color, a));
                 }
                 target += 26;
             } else {
@@ -539,7 +542,7 @@ final class Island {
     /** Jenis pulau: mengikuti jenis HUD, kecuali dipilih sendiri. */
     static int islandType() {
         int own = GuiSwitch.instance.number("island.type", -1);
-        return own >= GuiSwitch.CLEAR && own <= GuiSwitch.TEXT ? own : GuiSwitch.type();
+        return own >= GuiSwitch.CLEAR && own <= GuiSwitch.NEO ? own : GuiSwitch.type();
     }
 
     int bottom(int y) {
@@ -559,6 +562,12 @@ final class Island {
         shownHeading = (shownHeading + Ui.approach(0, turn, dt, 12) + 360) % 360;
         float heading = shownHeading;
         int cx = x + 80;
+        boolean neo = GuiSwitch.type() == GuiSwitch.NEO;
+        if (neo) {
+            GuiSwitch.box(ctx, x - 6, y - 4, 172, 26, 7, 1);
+            String degrees = Math.round(((heading + 180) % 360 + 360) % 360) + "\u00b0";
+            GuiSwitch.draw(ctx, font, degrees, cx - font.method_1727(degrees) / 2, y + 12, 0xFFC9D3E3);
+        }
         for (int deg = 0; deg < 360; deg += 15) {
             float d = ((deg - heading + 540) % 360) - 180;
             float off = d * 1.25f;
@@ -572,6 +581,11 @@ final class Island {
             } else {
                 ctx.method_25294(px, y + 2, px + 1, y + 6, Ui.alpha(0xC0FFFFFF, a));
             }
+        }
+        if (neo) {
+            ctx.method_25294(cx - 1, y - 3, cx + 2, y - 2, accent);
+            ctx.method_25294(cx, y - 2, cx + 1, y - 1, accent);
+            return new int[] { 160, 22 };
         }
         ctx.method_25294(cx - 1, y + 10, cx + 2, y + 11, accent);
         ctx.method_25294(cx, y + 9, cx + 1, y + 10, accent);

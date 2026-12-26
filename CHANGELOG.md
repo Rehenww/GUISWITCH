@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.2
+- New HUD type "Neo": one theme for every card, with info, FPS and session cards, compass with degrees
+- Item card above the hotbar with durability and enchantments
+- New Dynamic Island look with animated bars
+- Flying pets: cat, dog, bird
+
 ## 1.5.1
 - Settings search in the Control Center.
 - Waypoints: per world, screen markers, light beam, compass marks, distance HUD, death point.

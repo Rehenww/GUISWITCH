@@ -14,12 +14,14 @@ public class GuiSwitch implements ClientModInitializer {
     static final int BG = 0x54000000, WHITE = 0xFFFFFFFF, RED = 0xFFFF5555, YELLOW = 0xFFFFFF00;
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
-            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint" };
+            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
+            "info", "perf", "stats" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
-            "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint" };
-    static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only" };
-    static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4;
+            "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint",
+            "Info card", "FPS card", "Session card" };
+    static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only", "Neo" };
+    static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4, NEO = 5;
 
     /** Warna teks per elemen HUD; 0 berarti warna bawaan. */
     static final int[] COLORS = { 0, 0xFFFF6B6B, 0xFFFFC46B, 0xFFFFF06B, 0xFF6EE787, 0xFF22D3EE, 0xFF6BA8FF, 0xFFC4A1FF, 0xFFFF8FC7,
@@ -81,6 +83,7 @@ public class GuiSwitch implements ClientModInitializer {
                 damage.tick(client);
                 World.refresh(this, client);
                 waypoints.tick(client);
+                Session.tick(client);
             }
             while (toggle.method_1436()) {
                 visible = !visible;
@@ -334,16 +337,21 @@ public class GuiSwitch implements ClientModInitializer {
         if (!previewName) {
             if (name.isEmpty()) return null;
             long age = now - itemAt;
-            if (age > 2200) return new int[] { 120, 20 };
+            long shown = on("itemcard") ? 3200 : 2200;
+            if (age > shown) return new int[] { 120, 20 };
             if (on("anim.popup")) {
                 in = Ui.spring(age * speed() / 320f);
                 a = Ui.clamp(age * speed() / 160f);
-                out = Ui.clamp((2200 - age) / 350f);
+                out = Ui.clamp((shown - age) / 350f);
             }
         } else {
             name = "Item name";
         }
         a *= out;
+        if (on("itemcard") && !stack.method_7960()) {
+            Neo.item(ctx, font, stack, name, x + 60, y + 20 + Math.round((1 - in) * 10), a);
+            return new int[] { 120, 20 };
+        }
         int w = font.method_1727(name) + (stack.method_7960() ? 14 : 32);
         int grown = Math.max(20, Math.round(w * (0.6f + 0.4f * in)));
         int cx = Math.max(w / 2 + 2, Math.min(x + 60, ctx.method_51421() - w / 2 - 2));
@@ -479,7 +487,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "scanner.players", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus
@@ -516,11 +524,15 @@ public class GuiSwitch implements ClientModInitializer {
 
     int[] place(String key, int sw, int sh) {
         int dx = sw / 100, dy = sh / 100;
+        boolean neo = type() == NEO;
         switch (key) {
+            case "info": dy = sh * 12 / 100; break;
+            case "perf": dy = sh * 12 / 100 + 52; break;
+            case "stats": dy = sh * 12 / 100 + 118; break;
             case "day": dy = sh * 25 / 100; break;
             case "coords": dy = sh * 30 / 100; break;
             case "time": dy = sh * 40 / 100; break;
-            case "armor": dy = sh * 50 / 100; break;
+            case "armor": dy = sh * 50 / 100; if (neo) dx = sw - 64; break;
             case "mainhand": dx = sw * 60 / 100; dy = sh * 68 / 100; break;
             case "offhand": dx = sw * 60 / 100; dy = sh * 78 / 100; break;
             case "itemname": dx = sw / 2 - 60; dy = sh - 82; break;
@@ -530,7 +542,7 @@ public class GuiSwitch implements ClientModInitializer {
                 dy = 4;
                 break;
             }
-            case "target": dx = sw / 2 - 60; dy = place("compass", sw, sh)[1] + 15; break;
+            case "target": dx = sw / 2 - 60; dy = place("compass", sw, sh)[1] + (neo ? 27 : 15); break;
             case "count": dx = sw / 2 + 98; dy = sh - 18; break;
             case "slots": dx = sw / 2 + 98; dy = sh - 34; break;
             case "chunk": dy = sh * 35 / 100; break;
@@ -541,7 +553,7 @@ public class GuiSwitch implements ClientModInitializer {
             case "hunger": dx = sw * 80 / 100; dy = sh * 48 / 100; break;
             case "xp": dx = sw * 80 / 100; dy = sh * 54 / 100; break;
             case "ping": dx = sw * 80 / 100; dy = sh * 60 / 100; break;
-            case "cps": dx = sw / 2 - 30; dy = sh * 66 / 100; break;
+            case "cps": dx = neo ? sw / 2 + 98 : sw / 2 - 30; dy = neo ? sh - 20 : sh * 66 / 100; break;
             case "waypoint": dx = sw * 80 / 100; dy = sh * 12 / 100; break;
             case "scanner": dx = sw * 78 / 100; dy = sh * 70 / 100; break;
             case "keyboard": dx = sw * 24 / 100; dy = sh * 52 / 100; break;
@@ -552,7 +564,7 @@ public class GuiSwitch implements ClientModInitializer {
             case "realtime": dy = sh * 16 / 100; break;
             case "session": dy = sh * 20 / 100; break;
             case "keys": dx = sw * 24 / 100; dy = sh * 68 / 100; break;
-            case "effects": dy = sh * 76 / 100; break;
+            case "effects": dy = sh * 76 / 100; if (neo) { dx = sw - 90; dy = sh * 30 / 100; } break;
             default: break;
         }
         return new int[] { coord(key + ".x", dx, sw), coord(key + ".y", dy, sh) };
@@ -664,6 +676,12 @@ public class GuiSwitch implements ClientModInitializer {
                     return null;
                 }
             }
+            case "info":
+                return Neo.info(ctx, font, mc, p, x, y);
+            case "perf":
+                return Neo.perf(ctx, font, mc, x, y);
+            case "stats":
+                return Neo.stats(ctx, font, x, y);
             case "waypoint":
                 return waypoints.draw(ctx, font, mc, x, y);
             case "scanner":
@@ -952,7 +970,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     static int type() {
         int v = instance == null ? CLEAR : instance.number("style", CLEAR);
-        return v < CLEAR || v > TEXT ? CLEAR : v; // jenis kaca lama menjadi Transparent
+        return v < CLEAR || v > NEO ? CLEAR : v; // jenis kaca lama menjadi Transparent
     }
 
     /** Lengkungan elemen yang sedang digambar; -1 = ikut pengaturan semua HUD. */
@@ -961,7 +979,7 @@ public class GuiSwitch implements ClientModInitializer {
     static int cornerFor(int type) {
         if (corner >= 0) return corner;
         int all = instance == null ? -1 : instance.number("hud.round", -1);
-        return all >= 0 ? all : type == OUTLINE ? 4 : 1;
+        return all >= 0 ? all : type == NEO ? 7 : type == OUTLINE ? 4 : 1;
     }
 
     /** Latar kotak HUD: warna hitam tembus pandang, atau warna tema kalau dipilih. */
@@ -1000,6 +1018,12 @@ public class GuiSwitch implements ClientModInitializer {
                 break;
             case TEXT:
                 break;
+            case NEO: { // gelap bening bernuansa tema, dengan garis terang tipis
+                Ui.round(ctx, x, y, w, h, round, Ui.alpha(0xB8000000 | Ui.mix(0x0D1117, Theme.accent(), 0.12f) & 0xFFFFFF, a));
+                Ui.ring(ctx, x, y, w, h, round, Ui.alpha(0x46FFFFFF, a));
+                if (w > round * 2 + 4) ctx.method_25294(x + round, y + 1, x + w - round, y + 2, Ui.alpha(0x26FFFFFF, a));
+                break;
+            }
         }
     }
 

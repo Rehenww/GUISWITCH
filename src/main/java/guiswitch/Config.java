@@ -9,7 +9,7 @@ import java.util.Properties;
 final class Config {
     private Config() {}
 
-    static final int VERSION = 151;
+    static final int VERSION = 152;
 
     static Path dir(String child) {
         return net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("guiswitch").resolve(child);

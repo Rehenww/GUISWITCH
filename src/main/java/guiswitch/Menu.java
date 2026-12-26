@@ -404,6 +404,12 @@ public class Menu extends BaseScreen {
                         () -> mod.set("gamma", next));
                 button("Layout editor", cx, y + 3 * step, two, Theme.accent(), this::editor);
                 button("Restore default layout", right, y + 3 * step, two, 0xFF8FA0B8, this::restoreLayout);
+                choice("Pet", "pet", Pet.KINDS, 1, cx, cw, y + 4 * step);
+                cycle("Pet side", mod.number("pet.side", 0) == 1 ? "Left" : "Right", cx, y + 5 * step + 14, two,
+                        () -> mod.set("pet.side", mod.number("pet.side", 0) == 1 ? 0 : 1));
+                toggle("Item card above hotbar", "itemcard", right, y + 5 * step + 14, two);
+                slider("Pet size", mod.number("pet.size", 100), 50, 200, "%", Theme.accent(), cx, y + 6 * step + 14, cw,
+                        v -> mod.put("pet.size", v));
                 break;
             }
             default:
@@ -426,11 +432,11 @@ public class Menu extends BaseScreen {
             module(i, cx + (i % 5) * (col + 6), y + (i / 5) * 20, col);
         }
         int type = GuiSwitch.type();
-        int quarter = (cw - 18) / 4;
-        for (int i = GuiSwitch.CLEAR; i <= GuiSwitch.TEXT; i++) {
+        int fifth = (cw - 24) / 5;
+        for (int i = GuiSwitch.CLEAR; i <= GuiSwitch.NEO; i++) {
             int n = i;
-            button(GuiSwitch.TYPES[i], cx + (i - 1) * (quarter + 6), y + 147, quarter, i == type ? Theme.accent() : 0xFF56627A,
-                    () -> mod.set("style", n));
+            button(GuiSwitch.TYPES[i], cx + (i - 1) * (fifth + 6), y + 147, fifth, i == type ? Theme.accent() : 0xFF56627A,
+                    () -> Neo.choose(mod, n));
         }
         int four = (cw - 18) / 4;
         for (int i = 0; i < GuiSwitch.LAYOUTS.length; i++) {
@@ -490,7 +496,9 @@ public class Menu extends BaseScreen {
             { "HUD enabled", 0, "hud" }, { "Dynamic Island", ISLAND, "island" }, { "UI animations", EFFECTS, "ui.anim" },
             { "Visual effects", EFFECTS, "ui.fx" }, { "RGB block outline", EFFECTS, "blockrgb" },
             { "Remove dark backgrounds", EXTRAS, "nodark" }, { "Reset settings", 0, null },
-            { "HUD type: transparent, dynamic, outline, text", HUD, null }, { "HUD layout preset", HUD, null },
+            { "HUD type: transparent, dynamic, outline, text, neo", HUD, null },
+            { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
+            { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
             { "HUD opacity", HUD, null }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
@@ -939,8 +947,8 @@ public class Menu extends BaseScreen {
         int pos = Math.floorMod(mod.number("islandpos", 0), 3);
         String[] places = { "Center", "Left", "Right" };
         toggle("Dynamic Island", "island", cx, y, w);
-        cycle("Style", style < GuiSwitch.CLEAR || style > GuiSwitch.TEXT ? "Same as HUD" : GuiSwitch.TYPES[style], right, y, w,
-                () -> mod.set("island.type", style < GuiSwitch.CLEAR ? GuiSwitch.CLEAR : style >= GuiSwitch.TEXT ? -1 : style + 1));
+        cycle("Style", style < GuiSwitch.CLEAR || style > GuiSwitch.NEO ? "Same as HUD" : GuiSwitch.TYPES[style], right, y, w,
+                () -> mod.set("island.type", style < GuiSwitch.CLEAR ? GuiSwitch.CLEAR : style >= GuiSwitch.NEO ? -1 : style + 1));
         cycle("Position", places[pos], cx, y + step, w, () -> {
             mod.remove("island.x");
             mod.remove("island.y");
