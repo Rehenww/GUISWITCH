@@ -565,7 +565,7 @@ final class Island {
         boolean neo = GuiSwitch.type() == GuiSwitch.NEO;
         if (neo) {
             GuiSwitch.box(ctx, x - 6, y - 4, 172, 26, 7, 1);
-            String degrees = Math.round(((heading + 180) % 360 + 360) % 360) + "\u00b0";
+            String degrees = Math.round(heading) % 360 + "\u00b0"; // arah kompas: N = 0
             GuiSwitch.draw(ctx, font, degrees, cx - font.method_1727(degrees) / 2, y + 12, 0xFFC9D3E3);
         }
         for (int deg = 0; deg < 360; deg += 15) {
