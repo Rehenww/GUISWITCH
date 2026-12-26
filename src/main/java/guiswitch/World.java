@@ -113,7 +113,7 @@ public final class World {
             float height = (float) Math.max(70, 230 - camera.field_1351);
             height = Math.min(height, HEIGHT) * scale;
             double drift = (System.currentTimeMillis() % 640_000_000L) * 0.0015;
-            class_4588 out = consumers.getBuffer(Compat.quads());
+            class_4588 out = Compat.buffer(consumers, Compat.quads());
             for (float[] s : STREAKS) {
                 float ox = wrap(s[0] + drift - camera.field_1352), oz = wrap(s[1] - camera.field_1350);
                 if (ox * ox + oz * oz > (REACH + 130) * (REACH + 130)) continue;

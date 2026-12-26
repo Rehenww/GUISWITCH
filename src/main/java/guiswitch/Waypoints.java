@@ -352,7 +352,7 @@ final class Waypoints {
             float x = (float) dx, z = (float) dz, half = (float) Math.max(0.2, dist * 0.004);
             float low = (float) (w.y - camera.field_1351), high = low + 128;
             int strong = tint(w) & 0xFFFFFF | 0x90000000, faint = tint(w) & 0xFFFFFF | 0x08000000;
-            class_4588 out = consumers.getBuffer(Compat.quads());
+            class_4588 out = Compat.buffer(consumers, Compat.quads());
             for (int side = 0; side < 2; side++) {
                 float ox = side == 0 ? half : 0, oz = side == 0 ? 0 : half;
                 out.method_56824(entry, x - ox, low, z - oz).method_39415(strong);

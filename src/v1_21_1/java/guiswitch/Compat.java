@@ -28,6 +28,8 @@ final class Compat {
 
     static class_1921 quads() { return class_1921.method_49042(); }
 
+    static class_4588 buffer(class_4597 consumers, class_1921 layer) { return consumers.getBuffer(layer); }
+
     static void lineWidth(class_4588 lines) {}
 
     static void registerWorld(GuiSwitch mod) {

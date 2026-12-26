@@ -35,13 +35,15 @@ public final class Compat {
 
     static class_1921 quads() { return class_12249.method_76023(); }
 
+    static class_4588 buffer(class_4597 consumers, class_1921 layer) { return consumers.method_73477(layer); }
+
     static void lineWidth(class_4588 lines) { lines.method_75298(2.5f); }
 
     static void registerWorld(GuiSwitch mod) {
         try {
             WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((context, outline) -> {
                 class_243 camera = context.worldState().field_63082.field_63078;
-                return BlockGlow.draw(context.consumers().getBuffer(class_12249.method_76015()),
+                return BlockGlow.draw(context.consumers().method_73477(class_12249.method_76015()),
                         context.matrices().method_23760(), outline.comp_4935(), outline.comp_4932(),
                         camera.field_1352, camera.field_1351, camera.field_1350);
             });
