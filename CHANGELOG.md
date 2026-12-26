@@ -1,0 +1,46 @@
+# Changelog
+
+## 1.5.1
+- Settings search in the Control Center.
+- Waypoints: per world, screen markers, light beam, compass marks, distance HUD, death point.
+- Expandable island (I key, or tap it while chat is open), 4 notifications, timer bar, spring animation.
+
+## 1.5.0
+- Sky & World page: 8 sky themes, cirrus clouds, 3D dropped items.
+
+## 1.4.9
+- Corner roundness for each HUD element (Layout editor) and for all HUD / GuiSwitch menus.
+- Layout editor draws light boxes to avoid FPS drops.
+- Vanilla hotbar restored.
+- 17 themes, 20 text colors, HUD background options.
+
+## 1.4.7
+- Island alerts: hostile mob approaching, village nearby.
+- World Scanner page and HUD box.
+- Damage indicator by damage type, attacker direction, damage dealt with mob health bar.
+
+## 1.4.6
+- Removed every glass effect: Glass HUD type, shine, gradients, blur, frosted look and screen sweep.
+
+## 1.4.5
+- Redesigned Control Center (single flat dark window, HUD module cards); Quick Menu and editor buttons match it.
+
+## 1.4.4
+- VCraft translucent background on every HUD element (default; applied once to old configs).
+- Dynamic type: capsule island, VCraft background on the rest.
+
+## 1.4.3
+- HUD types: Glass, Transparent, Dynamic, Outline, Text only (also used by the hotbar and island).
+- New elements: CPS counter and full keyboard.
+
+## 1.4.2
+- Removed the Dark Glass textures for vanilla menus and inventories, and the title screen badge.
+
+## 1.4.1
+- Added the built-in "GuiSwitch Dark Glass" textures for vanilla screens.
+- Added Notification Center, Crosshair Studio, Sound, Profiles, Statistics pages and the Quick Menu.
+- Island: dimension, status effect, death and XP level notifications.
+- HUD: biome, dimension, weather, health, hunger, experience and ping; per-element size, color, opacity; presets.
+- Themes: border color and thickness, export/import.
+- Animation intensity setting.
+- Safer config saving (temporary file, backup, automatic restore).

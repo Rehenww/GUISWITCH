@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "guiswitch",
+  "version": "1.5.1+1.21.1",
+  "name": "GuiSwitch",
+  "description": "HUD, Dynamic Island, Control Center, crosshair, profiles and smooth animations.",
+  "authors": [
+    "Renewww"
+  ],
+  "environment": "client",
+  "license": "All-Rights-Reserved",
+  "entrypoints": {
+    "client": [
+      "guiswitch.GuiSwitch"
+    ]
+  },
+  "mixins": [
+    "guiswitch.mixins.json"
+  ],
+  "breaks": {
+    "reanimated": "*"
+  },
+  "depends": {
+    "fabricloader": ">=0.16.2",
+    "minecraft": "1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

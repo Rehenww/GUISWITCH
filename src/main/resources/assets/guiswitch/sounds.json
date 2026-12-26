@@ -1,0 +1,7 @@
+{
+  "ui.click": { "sounds": [ { "name": "minecraft:ui.button.click", "type": "event" } ] },
+  "ui.hover": { "sounds": [ { "name": "minecraft:block.note_block.hat", "type": "event" } ] },
+  "ui.open": { "sounds": [ { "name": "minecraft:block.amethyst_block.chime", "type": "event" } ] },
+  "ui.close": { "sounds": [ { "name": "minecraft:ui.loom.select_pattern", "type": "event" } ] },
+  "ui.note": { "sounds": [ { "name": "minecraft:entity.experience_orb.pickup", "type": "event" } ] }
+}

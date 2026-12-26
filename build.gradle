@@ -1,0 +1,27 @@
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT' }
+
+def mc = project.findProperty('mc') ?: '1.21.1'
+def fabricApi = ['1.21.1': '0.115.0+1.21.1', '1.21.11': '0.141.2+1.21.11'][mc]
+
+version = "1.5.1+${mc}"
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc}"
+    // The source uses intermediary names, see tools/mappings.py
+    mappings files('mappings.jar')
+    modImplementation 'net.fabricmc:fabric-loader:0.18.1'
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricApi}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xmaxerrs' << '2000'
+}
+
+processResources {
+    inputs.property 'mc', mc
+    filesMatching('fabric.mod.json') {
+        filter { it.replace('1.5.1+1.21.1', "1.5.1+${mc}").replace('"minecraft": "1.21.1"', "\"minecraft\": \"${mc}\"") }
+    }
+}

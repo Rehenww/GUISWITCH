@@ -1,0 +1,8 @@
+{
+  "key.guiswitch.toggle": "Show/Hide HUD",
+  "key.guiswitch.open": "Open GuiSwitch menu",
+  "key.guiswitch.random": "Toggle random block placing",
+  "category.guiswitch": "GuiSwitch",
+  "key.guiswitch.quick": "Open quick menu",
+  "key.guiswitch.island": "Expand Island"
+}

@@ -1,0 +1,23 @@
+{
+  "required": true,
+  "package": "guiswitch.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ScreenMixin",
+    "HudMixin",
+    "WidgetMixin",
+    "BackgroundMixin",
+    "TextureMixin",
+    "PlaceMixin",
+    "GammaMixin",
+    "CrosshairMixin",
+    "SkyMixin",
+    "FogMixin",
+    "CloudMixin",
+    "DropMixin",
+    "ChatMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

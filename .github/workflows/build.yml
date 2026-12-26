@@ -1,0 +1,33 @@
+name: build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.21.1', '1.21.11']
+    name: build ${{ matrix.mc }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.2.1'
+      - run: python3 tools/mappings.py ${{ matrix.mc }}
+      - name: Build
+        shell: bash
+        run: gradle build -Pmc=${{ matrix.mc }} --stacktrace 2>&1 | tee build.log
+      - name: Report errors
+        if: failure()
+        run: python3 tools/report.py ${{ matrix.mc }} build.log
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: GuiSwitch-${{ matrix.mc }}
+          path: build/libs/*.jar

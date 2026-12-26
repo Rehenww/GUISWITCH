@@ -1,0 +1,1160 @@
+package guiswitch;
+
+import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.IntConsumer;
+import net.minecraft.*;
+
+/** Control Center. Semua koordinat memakai tinggi virtual 360. */
+public class Menu extends class_437 {
+    private static final int V = 360, GREY = 0xFF8D95A6, WHITE = 0xFFF2F4F8;
+    private static int CARD = 0xFF1E212A, HOVER = 0xFF292E3A, OFF = 0xFF3A404E, SIDE = 0xFF0E1014;
+    private static final int WIN_Y = 14, WIN_H = 332, NAV = 136;
+    private int winX, winW;
+    static final int HUD = 1, ISLAND = 2, NOTIFICATIONS = 3, THEMES = 4, COLORS = 5, CROSSHAIR = 6, SOUND = 7,
+            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15;
+    private static final String[] PAGES = { "Dashboard", "HUD", "Island", "Notifications", "Themes", "Colors & Shape",
+            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "About" };
+    private static final String[] SUBS = { "Quick control of everything", "Choose what shows on screen",
+            "Dynamic Island and its notifications", "History of this game session", "Presets and your own themes",
+            "Colors, corner roundness and HUD background", "Make your own crosshair", "GuiSwitch interface sounds",
+            "Save and switch whole setups", "Real numbers from your world's statistics file", "Animations and visual effects",
+            "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
+            "Sky themes, clouds and dropped items", "Saved places, distance and markers",
+            "GuiSwitch 1.5.1" };
+    private static final String[][] ICONS = {
+        { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
+        { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
+        { ".......", ".#####.", "#######", "#######", ".#####.", ".......", "..###.." },
+        { "..###..", ".#####.", "##.#.##", "#######", "###.###", ".##....", "..###.." },
+        { "...#...", "..###..", ".#####.", "#######", "#######", ".#####.", "..###.." },
+        { "...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..." },
+        { "##...##", "##...##", ".......", ".......", ".......", "##...##", "##...##" },
+        { "..###..", ".......", "..##...", "...#...", "...#...", "...#...", "..###.." } };
+    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, 7 };
+    private static final String[][] MORE = {
+        { "...#...", "..###..", ".#####.", ".#####.", "#######", ".......", "..###.." },
+        { "...#...", "...#...", ".......", "##.#.##", ".......", "...#...", "...#..." },
+        { "...#..#", "..##...", "####.#.", "####.#.", "####.#.", "..##...", "...#..#" },
+        { "..###..", "..###..", "...#...", ".#####.", "#######", "#######", "......." },
+        { "......#", "......#", "...#..#", "...#..#", "#..#..#", "#..#..#", "#######" },
+        { "..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.." },
+        { "....##.", "...##..", "..####.", "....##.", "...##..", "..##...", ".#....." },
+        { "....##.", "...####", ".##.##.", "####...", "######.", "#######", "......." },
+        { "..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", "...#..." } };
+    private static int filter = -1, sheet;
+    private static String picked, typing;
+    // kolom pencarian (null = tidak mencari) dan isian waypoint
+    private String query, input, renaming;
+    private static int page;
+
+    private static final class Slider {
+        final int id, x, w, min, max;
+        final IntConsumer set;
+
+        Slider(int id, int x, int w, int min, int max, IntConsumer set) {
+            this.id = id;
+            this.x = x;
+            this.w = w;
+            this.min = min;
+            this.max = max;
+            this.set = set;
+        }
+    }
+
+    private final GuiSwitch mod;
+    private final long openedAt = System.nanoTime();
+    private long pageAt = System.nanoTime(), last = System.nanoTime(), closingAt, clickAt, resetAt;
+    private final List<int[]> hits = new ArrayList<>();
+    private final List<Runnable> actions = new ArrayList<>();
+    private final List<int[]> tracks = new ArrayList<>();
+    private final List<Slider> sliders = new ArrayList<>();
+    private Slider dragging;
+    private final float[] knob = new float[64], hover = new float[PAGES.length];
+    private static final int STEP = 17;
+    private int rh = 27;
+    private float pillY = -1, alpha = 1, scale = 1;
+    private boolean failed;
+    private int clickX, clickY, item;
+    private class_332 ctx;
+    private class_327 font;
+    private int mx, my;
+    private float dt;
+
+    Menu(GuiSwitch mod) {
+        super(class_2561.method_43470("GuiSwitch"));
+        this.mod = mod;
+        for (int i = 0; i < knob.length; i++) knob[i] = -1;
+        typing = null;
+        Sounds.play("open");
+    }
+
+    static void open(int n) {
+        page = n;
+    }
+
+    private float since(long t) {
+        if (!mod.on("anim.screen")) return 100;
+        return (System.nanoTime() - t) / 1e9f * mod.speed();
+    }
+
+    @Override
+    public void method_25394(class_332 context, int mouseX, int mouseY, float delta) {
+        if (failed) return;
+        try {
+            Ui.lite = true;
+            try {
+                Ui.batch(context, () -> frame(context, mouseX, mouseY));
+            } finally {
+                Ui.lite = false;
+            }
+        } catch (Throwable t) {
+            failed = true;
+            System.err.println("[GuiSwitch] Menu closed after an error:");
+            t.printStackTrace();
+            class_310.method_1551().method_1507(null);
+        }
+    }
+
+    private void frame(class_332 context, int mouseX, int mouseY) {
+        ctx = context;
+        font = class_310.method_1551().field_1772;
+        long now = System.nanoTime();
+        dt = Math.min(0.1f, (now - last) / 1e9f);
+        last = now;
+        scale = ctx.method_51443() / (float) V;
+        int vw = Math.round(ctx.method_51421() / scale);
+        mx = Math.round(mouseX / scale);
+        my = Math.round(mouseY / scale);
+        int bg = Theme.background();
+        CARD = Ui.mix(0x1E212A, bg, 0.35f);
+        HOVER = Ui.mix(0x292E3A, bg, 0.35f);
+        OFF = Ui.mix(0x3A404E, bg, 0.3f);
+        SIDE = Ui.mix(0x0E1014, bg, 0.3f);
+        hits.clear();
+        actions.clear();
+        tracks.clear();
+        sliders.clear();
+
+        float open = since(openedAt) / 0.45f;
+        float close = closingAt == 0 ? 0 : since(closingAt) / 0.18f;
+        if (close >= 1) {
+            class_310.method_1551().method_1507(null);
+            return;
+        }
+        alpha = Ui.clamp(open * 2.2f) * (1 - close);
+
+        class_4587 m = ctx.method_51448();
+        m.method_22903();
+        m.method_22905(scale, scale, 1f);
+        ctx.method_25294(0, 0, vw + 1, V + 1, a(0x99000000));
+        winW = Math.min(vw - 24, 660);
+        winX = (vw - winW) / 2;
+        float zoom = 0.95f + 0.05f * Ui.spring(open) - 0.04f * close;
+        m.method_46416(vw / 2f, V / 2f, 0);
+        m.method_22905(zoom, zoom, 1f);
+        m.method_46416(-vw / 2f, -V / 2f, 0);
+        Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
+        sidebar(winX);
+        panel(winX + NAV, winW - NAV);
+        closeButton(winX + winW - 30, WIN_Y + 8);
+        m.method_22909();
+    }
+
+    private int a(int color) {
+        return Ui.alpha(color, alpha);
+    }
+
+    private void text(String s, float x, float y, float size, int color) {
+        Ui.text(ctx, font, s, x, y, size, a(color));
+    }
+
+    private String fit(String s, int width) {
+        if (font.method_1727(s) <= width) return s;
+        while (s.length() > 1 && font.method_1727(s + "..") > width) s = s.substring(0, s.length() - 1);
+        return s + "..";
+    }
+
+    private boolean over(int x, int y, int w, int h) {
+        return mx >= x && my >= y && mx < x + w && my < y + h;
+    }
+
+    private void hit(int x, int y, int w, int h, Runnable r) {
+        hits.add(new int[] { x, y, w, h });
+        actions.add(r);
+    }
+
+    private void closeButton(int x, int y) {
+        Ui.smooth(ctx, x, y, 22, 22, 6, a(over(x, y, 22, 22) ? 0xFFB23A48 : CARD));
+        for (int i = 0; i < 7; i++) {
+            ctx.method_25294(x + 8 + i, y + 8 + i, x + 9 + i, y + 9 + i, a(WHITE));
+            ctx.method_25294(x + 14 - i, y + 8 + i, x + 15 - i, y + 9 + i, a(WHITE));
+        }
+        hit(x - 3, y - 3, 28, 28, this::method_25419);
+    }
+
+    private void icon(int i, int x, int y, int color) {
+        String[] rows = ICON[i] >= 0 ? ICONS[ICON[i]] : MORE[-ICON[i] - 1];
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 7; c++) {
+                if (rows[r].charAt(c) != '#') continue;
+                int end = c;
+                while (end < 7 && rows[r].charAt(end) == '#') end++;
+                ctx.method_25294(x + c * 2, y + r * 2, x + end * 2, y + r * 2 + 2, color);
+                c = end;
+            }
+        }
+    }
+
+    private void sidebar(int x) {
+        Ui.smooth(ctx, x, WIN_Y, NAV, WIN_H, 10, a(SIDE));
+        ctx.method_25294(x + NAV - 24, WIN_Y, x + NAV, WIN_Y + WIN_H, a(SIDE));
+        Ui.smooth(ctx, x + 10, WIN_Y + 10, 20, 20, 6, a(Theme.accent()));
+        text("G", x + 15, WIN_Y + 14, 1.6f, ink(Theme.accent()));
+        text("GuiSwitch", x + 36, WIN_Y + 12, 1.2f, WHITE);
+        text("by Renewww", x + 36, WIN_Y + 24, 1, GREY);
+        int first = WIN_Y + 40;
+        float target = first + page * STEP;
+        pillY = pillY < 0 ? target : Ui.approach(pillY, target, dt, 18 * mod.speed());
+        int py = Math.round(pillY);
+        Ui.smooth(ctx, x + 6, py, NAV - 12, 16, 6, a(Ui.mix(SIDE, Theme.accent(), 0.22f)));
+        Ui.smooth(ctx, x + 6, py + 2, 3, 12, 1, a(Theme.accent()));
+        for (int i = 0; i < PAGES.length; i++) {
+            int y = first + i * STEP;
+            float in = Ui.clamp((since(openedAt) - i * 0.015f) / 0.25f);
+            int enter = Math.round((1 - Ui.easeOut(in)) * -14);
+            hover[i] = Ui.approach(hover[i], over(x + 6, y, NAV - 12, 18) ? 1 : 0, dt, 14);
+            int push = Math.round(hover[i] * 2) + enter;
+            boolean here = i == page;
+            icon(i, x + 16 + push, y + 1, a(here ? Theme.accent() : GREY));
+            text(PAGES[i], x + 38 + push, y + 4, 1, here || hover[i] > 0.5f ? WHITE : 0xFFB9C0CE);
+            int n = i;
+            hit(x + 6, y, NAV - 12, STEP, () -> select(n));
+        }
+    }
+
+    /** Warna tulisan di atas warna aksen. */
+    private static int ink(int color) {
+        int light = (color >> 16 & 255) * 3 + (color >> 8 & 255) * 6 + (color & 255);
+        return light > 1700 ? 0xFF10131A : 0xFFFFFFFF;
+    }
+
+    private void select(int n) {
+        if (n == page && query == null) return;
+        query = null;
+        input = null;
+        page = n;
+        pageAt = System.nanoTime();
+        resetAt = 0;
+        typing = null;
+        for (int i = 0; i < knob.length; i++) knob[i] = -1;
+    }
+
+    // ---------- komponen ----------
+
+    /** Animasi masuk bergantian untuk satu baris; mengembalikan geseran x dan mengatur transparansi. */
+    private int enter() {
+        float e = Ui.clamp((since(pageAt) - item++ * 0.018f) / 0.3f);
+        alpha *= Ui.easeOut(e);
+        return Math.round((1 - Ui.spring(e)) * 30);
+    }
+
+    private void row(int x, int y, int w, int h) {
+        Ui.smooth(ctx, x, y, w, h, 6, a(over(x, y, w, h) ? HOVER : CARD));
+    }
+
+    private void toggle(String label, String key, int x, int y, int w) {
+        float keep = alpha;
+        int id = item, off = enter();
+        row(x + off, y, w, rh);
+        text(fit(label, w - 46), x + off + 8, y + (rh - 7) / 2, 1, WHITE);
+        boolean on = mod.on(key);
+        knob[id] = knob[id] < 0 ? (on ? 1 : 0) : Ui.approach(knob[id], on ? 1 : 0, dt, 16 * mod.speed());
+        int sx = x + off + w - 30, sy = y + (rh - 12) / 2;
+        Ui.smooth(ctx, sx, sy, 22, 12, 6, a(Ui.mix(OFF, Theme.accent(), Ui.clamp(knob[id]))));
+        Ui.smooth(ctx, sx + 2 + Math.round(knob[id] * 10), sy + 2, 8, 8, 4, a(WHITE));
+        hit(x, y, w, rh, () -> {
+            mod.flip(key);
+            mod.save();
+        });
+        alpha = keep;
+    }
+
+    /** Baris dengan nilai yang diputar tiap disentuh. */
+    private void cycle(String label, String value, int x, int y, int w, Runnable r) {
+        float keep = alpha;
+        int off = enter();
+        row(x + off, y, w, rh);
+        int bw = font.method_1727(value) + 16, bx = x + off + w - bw - 5, ty = y + (rh - 7) / 2;
+        text(fit(label, w - bw - 18), x + off + 8, ty, 1, WHITE);
+        Ui.smooth(ctx, bx, y + (rh - 16) / 2, bw, 16, 5, a(OFF));
+        text(value, bx + 8, ty, 1, WHITE);
+        hit(x, y, w, rh, r);
+        alpha = keep;
+    }
+
+    private void button(String label, int x, int y, int w, int color, Runnable r) {
+        float keep = alpha;
+        int off = enter();
+        boolean over = over(x, y, w, rh), disabled = (color >>> 24) < 0xFF;
+        boolean main = color == Theme.accent(), red = color == 0xFFFF6B6B, green = color == 0xFF6EE7B7;
+        boolean solid = main && w > 180;
+        int fill = disabled ? CARD : solid ? color : main || red || green ? Ui.mix(CARD, color, 0.28f) : 0xFF2B303C;
+        if (over && !disabled) fill = Ui.mix(fill, 0xFFFFFF, 0.1f);
+        int tone = disabled ? 0xFF596070 : solid ? ink(color) : main || red || green ? Ui.mix(color, 0xFFFFFF, 0.55f) : WHITE;
+        Ui.smooth(ctx, x + off, y, w, rh, 6, a(fill));
+        String s = fit(label, w - 8);
+        text(s, x + off + (w - font.method_1727(s)) / 2f, y + (rh - 7) / 2, 1, tone);
+        hit(x, y, w, rh, r);
+        alpha = keep;
+    }
+
+    private void slider(String label, int value, int min, int max, String unit, int color, int x, int y, int w, IntConsumer set) {
+        float keep = alpha;
+        int id = item, off = enter();
+        row(x + off, y, w, rh);
+        int tw = w < 250 ? w / 3 : w / 2 - 10, tx = x + off + w - tw - 8, ty = y + (rh - 7) / 2, mid = y + rh / 2;
+        String shown = value + unit;
+        text(fit(label, w - tw - font.method_1727(shown) - 28), x + off + 8, ty, 1, WHITE);
+        text(shown, tx - font.method_1727(shown) - 8, ty, 1, GREY);
+        float part = Ui.clamp((value - min) / (float) (max - min));
+        knob[id] = knob[id] < 0 ? part : Ui.approach(knob[id], part, dt, 28);
+        int fill = Math.round(tw * knob[id]);
+        Ui.smooth(ctx, tx, mid - 1, tw, 3, 1, a(OFF));
+        Ui.smooth(ctx, tx, mid - 1, Math.max(3, fill), 3, 1, a(color));
+        int grow = dragging != null && dragging.id == id ? 1 : 0;
+        Ui.smooth(ctx, tx + fill - 4 - grow, mid - 4 - grow, 9 + grow * 2, 9 + grow * 2, 4 + grow, a(WHITE));
+        tracks.add(new int[] { tx - 8, y, tw + 16, rh });
+        sliders.add(new Slider(id, x + w - tw - 8, tw, min, max, set));
+        alpha = keep;
+    }
+
+    /** Contoh kecil yang memakai tema saat ini. */
+    private void preview(int x, int y, int w, int h) {
+        float keep = alpha;
+        int off = enter();
+        x += off;
+        Ui.smooth(ctx, x, y, w, h, 10, a(0xFF5E7F9E));
+        ctx.method_25294(x + 4, y + h / 2, x + w - 4, y + h - 4, a(0xFF5C7F3A));
+        int type = GuiSwitch.type();
+        GuiSwitch.panel(ctx, type, x + w / 2 - 55, y + 6, 110, 16, 8, alpha);
+        Ui.smooth(ctx, x + w / 2 - 48, y + 11, 6, 6, 3, a(0xFFFFC857));
+        text("12:00   Day 1", x + w / 2 - 38, y + 10, 1, WHITE);
+        GuiSwitch.panel(ctx, type, x + 10, y + h - 22, 74, 15, 6, alpha);
+        text("Preview HUD", x + 14, y + h - 18, 1, WHITE);
+        GuiSwitch.panel(ctx, type, x + w - 64, y + h - 24, 52, 18, 6, alpha);
+        Ui.smooth(ctx, x + w - 56, y + h - 17, 36, 4, 2, a(Theme.accent()));
+        alpha = keep;
+    }
+
+    private void panel(int x, int w) {
+        float head = Ui.easeOut(since(pageAt) / 0.3f);
+        float keep = alpha;
+        alpha = keep * head;
+        text(query != null ? "Search" : PAGES[page], x + 14, WIN_Y + 12 - (1 - head) * 6, 1.6f, WHITE);
+        text(fit(query != null ? "Find any setting" : SUBS[page], w - 24), x + 14, WIN_Y + 30, 1, GREY);
+        alpha = keep;
+        searchBox(x + w - 190, WIN_Y + 8);
+        item = 0;
+        rh = 27;
+        int cx = x + 12, cw = w - 24, two = (cw - 6) / 2, y = WIN_Y + 58, step = 31;
+        int right = cx + two + 6;
+        if (query != null) {
+            searchPage(cx, cw, y);
+            return;
+        }
+        switch (page) {
+            case 0: dashboard(cx, cw, y, step); break;
+            case HUD: hudPage(cx, right, two, cw, y); break;
+            case ISLAND: islandPage(cx, cw, y); break;
+            case NOTIFICATIONS: notifications(cx, cw, y); break;
+            case THEMES: themes(cx, cw, y); break;
+            case COLORS: colors(cx, cw, y); break;
+            case CROSSHAIR: crosshair(cx, right, two, cw, y); break;
+            case SOUND: sound(cx, right, two, cw, y, step); break;
+            case PROFILES: profiles(cx, cw, y); break;
+            case STATS: stats(cx, cw, y); break;
+            case SCANNER: scannerPage(cx, right, two, cw, y); break;
+            case DAMAGE: damagePage(cx, right, two, cw, y); break;
+            case SKY: skyPage(cx, cw, y); break;
+            case WAYPOINTS: waypointPage(cx, right, two, cw, y); break;
+            case EFFECTS: {
+                String[] speeds = { "Relaxed", "Normal", "Fast" };
+                int s = Math.floorMod(mod.number("speed", 1), 3);
+                toggle("UI animations (all)", "ui.anim", cx, y, two);
+                toggle("Visual effects (shine, rings)", "ui.fx", right, y, two);
+                toggle("Screen and inventory open", "anim.screen", cx, y + step, two);
+                toggle("Menu buttons and lists", "anim.button", right, y + step, two);
+                toggle("HUD popups and effects", "anim.popup", cx, y + 2 * step, cw);
+                toggle("Gliding block outline", "anim.block", cx, y + 3 * step, two);
+                toggle("RGB block outline", "blockrgb", right, y + 3 * step, two);
+                cycle("Animation speed", speeds[s], cx, y + 4 * step, two, () -> mod.set("speed", (s + 1) % 3));
+                slider("Intensity", mod.number("intensity", 100), 0, 200, "%", Theme.accent(), right, y + 4 * step, two,
+                        v -> mod.put("intensity", v));
+                break;
+            }
+            case EXTRAS: {
+                toggle("Random block placing (N key)", "random", cx, y, cw);
+                toggle("Remove dark background in menus", "nodark", cx, y + step, cw);
+                int[] levels = { 0, 200, 500, 1000, 1500 };
+                int level = 0;
+                for (int i = 0; i < levels.length; i++) if (mod.number("gamma", 0) == levels[i]) level = i;
+                int next = levels[(level + 1) % levels.length];
+                cycle("Gamma (brightness)", levels[level] == 0 ? "Off" : levels[level] + "%", cx, y + 2 * step, cw,
+                        () -> mod.set("gamma", next));
+                button("Layout editor", cx, y + 3 * step, two, Theme.accent(), this::editor);
+                button("Restore default layout", right, y + 3 * step, two, 0xFF8FA0B8, this::restoreLayout);
+                break;
+            }
+            default:
+                text("HUD, menus and animations by GuiSwitch.", cx + 4, y + 8, 1, WHITE);
+                text("Developer: Renewww", cx + 4, y + 30, 1.4f, Theme.accent());
+                text("M: open this menu", cx + 4, y + 60, 1, WHITE);
+                text("] : quick menu", cx + 4, y + 74, 1, WHITE);
+                text("Right Shift: show / hide HUD", cx + 4, y + 88, 1, WHITE);
+                text("N: toggle random blocks", cx + 4, y + 102, 1, WHITE);
+                text("Keys can be changed in Options > Controls.", cx + 4, y + 122, 1, GREY);
+                text("Settings are saved automatically.", cx + 4, y + 134, 1, GREY);
+                break;
+        }
+    }
+
+    private void hudPage(int cx, int right, int two, int cw, int y) {
+        int col = (cw - 24) / 5;
+        rh = 22;
+        for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
+            module(i, cx + (i % 5) * (col + 6), y + (i / 5) * 20, col);
+        }
+        int type = GuiSwitch.type();
+        int quarter = (cw - 18) / 4;
+        for (int i = GuiSwitch.CLEAR; i <= GuiSwitch.TEXT; i++) {
+            int n = i;
+            button(GuiSwitch.TYPES[i], cx + (i - 1) * (quarter + 6), y + 147, quarter, i == type ? Theme.accent() : 0xFF56627A,
+                    () -> mod.set("style", n));
+        }
+        int four = (cw - 18) / 4;
+        for (int i = 0; i < GuiSwitch.LAYOUTS.length; i++) {
+            int n = i;
+            button(GuiSwitch.LAYOUTS[i], cx + i * (four + 6), y + 172, four, 0xFF8FA0B8, () -> mod.layout(n));
+        }
+        slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), cx, y + 197, cw,
+                v -> mod.put("hud.alpha", v));
+        button("Layout editor: move, resize, color", cx, y + 222, cw, Theme.accent(), this::editor);
+    }
+
+    private void skyPage(int cx, int cw, int y) {
+        rh = 24;
+        int three = (cw - 12) / 3, sky = Math.floorMod(mod.number("sky", 0), World.SKIES.length);
+        text("Sky theme", cx + 4, y, 1, GREY);
+        for (int i = 0; i < World.SKIES.length; i++) {
+            float keep = alpha;
+            int x = cx + (i % 3) * (three + 6), top = y + 11 + (i / 3) * 28, off = enter(), n = i;
+            row(x + off, top, three, rh);
+            if (i == sky) Ui.smooth(ctx, x + off, top + rh - 2, three, 2, 1, a(Theme.accent()));
+            int[] c = World.COLORS[i];
+            Ui.smooth(ctx, x + off + 6, top + 4, 16, 16, 5, a(0xFF000000 | (c == null ? 0x78A7FF : c[0])));
+            ctx.method_25294(x + off + 8, top + 12, x + off + 20, top + 18, a(0xFF000000 | (c == null ? 0xC0D8FF : c[1])));
+            text(fit(World.SKIES[i], three - 34), x + off + 28, top + 8, 1, i == sky ? Theme.accent() : WHITE);
+            hit(x, top, three, rh, () -> mod.set("sky", n));
+            alpha = keep;
+        }
+        choice("Clouds", "clouds", World.CLOUDS, 0, cx, cw, y + 98);
+        choice("Dropped items", "drops", World.DROPS, 1, cx, cw, y + 140);
+        text("Sky and clouds change the Overworld only.", cx + 4, y + 184, 1, GREY);
+        text("Shader packs (Iris) can override them.", cx + 4, y + 196, 1, GREY);
+    }
+
+    private void searchBox(int x, int y) {
+        boolean on = query != null;
+        Ui.smooth(ctx, x, y, 154, 22, 6, a(on ? Ui.mix(CARD, Theme.accent(), 0.25f) : over(x, y, 154, 22) ? HOVER : CARD));
+        // kaca pembesar
+        Ui.smooth(ctx, x + 6, y + 6, 8, 8, 4, a(on ? Theme.accent() : GREY));
+        Ui.smooth(ctx, x + 8, y + 8, 4, 4, 2, a(CARD));
+        for (int i = 0; i < 4; i++) ctx.method_25294(x + 12 + i, y + 12 + i, x + 14 + i, y + 14 + i, a(on ? Theme.accent() : GREY));
+        String shown = !on ? "Search settings" : query + "_";
+        while (font.method_1727(shown) > 126) shown = shown.substring(1);
+        text(shown, x + 22, y + 7, 1, on ? WHITE : GREY);
+        hit(x, y, 154, 22, () -> {
+            if (query == null) {
+                query = "";
+                input = typing = null;
+                pageAt = System.nanoTime();
+            }
+        });
+    }
+
+    /** Daftar semua pengaturan: nama, halaman, kunci sakelar (null kalau bukan sakelar), kata tambahan. */
+    private static List<Object[]> index() {
+        List<Object[]> out = new ArrayList<>();
+        Object[][] fixed = {
+            { "HUD enabled", 0, "hud" }, { "Dynamic Island", ISLAND, "island" }, { "UI animations", EFFECTS, "ui.anim" },
+            { "Visual effects", EFFECTS, "ui.fx" }, { "RGB block outline", EFFECTS, "blockrgb" },
+            { "Remove dark backgrounds", EXTRAS, "nodark" }, { "Reset settings", 0, null },
+            { "HUD type: transparent, dynamic, outline, text", HUD, null }, { "HUD layout preset", HUD, null },
+            { "HUD opacity", HUD, null }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
+            { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
+            { "Theme presets and saved themes", THEMES, null, "export import" }, { "Accent and menu color", COLORS, null, "rgb" },
+            { "HUD text color", COLORS, null }, { "HUD corners and menu corners", COLORS, null, "round shape" },
+            { "HUD background", COLORS, null }, { "Theme color on HUD", COLORS, "hud.themed" }, { "Menu opacity", COLORS, null },
+            { "Custom crosshair", CROSSHAIR, "cross.on" }, { "Dynamic crosshair", CROSSHAIR, "cross.dynamic" },
+            { "Interface sounds and volume", SOUND, "sound.on" }, { "Profiles", PROFILES, null, "save load" },
+            { "Statistics", STATS, null }, { "Screen and inventory animation", EFFECTS, "anim.screen" },
+            { "Menu button animation", EFFECTS, "anim.button" }, { "HUD popup animation", EFFECTS, "anim.popup" },
+            { "Gliding block outline", EFFECTS, "anim.block" }, { "Animation speed and intensity", EFFECTS, null },
+            { "Random block placing", EXTRAS, "random" }, { "Gamma (brightness)", EXTRAS, null, "bright dark fullbright" },
+            { "World Scanner", SCANNER, "scanner.on", "radar" }, { "Mob approaching alert", SCANNER, "note.mob" },
+            { "Village nearby alert", SCANNER, "note.village" }, { "Damage indicator", DAMAGE, "damage.on" },
+            { "Damage screen effect", DAMAGE, "damage.screen" }, { "Attacker direction", DAMAGE, "damage.direction" },
+            { "Damage numbers", DAMAGE, "damage.numbers" }, { "Damage you deal and mob HP", DAMAGE, "damage.dealt" },
+            { "Sky theme", SKY, null, "sunset sakura aurora galaxy" }, { "Clouds: cirrus", SKY, null },
+            { "Dropped items 3D", SKY, null, "drop physics" }, { "Add waypoint", WAYPOINTS, null, "coordinates marker location compass" },
+            { "Waypoint markers on screen", WAYPOINTS, "wp.markers" }, { "Waypoint light beam", WAYPOINTS, "wp.beam" },
+            { "Waypoints on compass", WAYPOINTS, "wp.compass" }, { "Save death point", WAYPOINTS, "wp.death" },
+            { "Keys and about", PAGES.length - 1, null, "credit version" } };
+        for (Object[] f : fixed) out.add(f);
+        for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
+            if (!GuiSwitch.KEYS[i].equals("island")) out.add(new Object[] { "Show " + GuiSwitch.NAMES[i], HUD, GuiSwitch.KEYS[i], "hud" });
+        }
+        for (int i = 0; i < Island.TYPES.length; i++) {
+            out.add(new Object[] { "Notify: " + Island.TYPE_NAMES[i], ISLAND, "note." + Island.TYPES[i], "notification" });
+        }
+        return out;
+    }
+
+    static List<Object[]> search(String text) {
+        List<Object[]> out = new ArrayList<>();
+        String[] words = text.toLowerCase(Locale.ROOT).trim().split("\\s+");
+        for (Object[] e : index()) {
+            String all = (e[0] + " " + PAGES[(Integer) e[1]] + " " + (e.length > 3 ? e[3] : "")).toLowerCase(Locale.ROOT);
+            boolean match = true;
+            for (String w : words) match &= all.contains(w);
+            if (match) out.add(e);
+        }
+        // nama yang cocok didahulukan
+        out.sort(Comparator.comparingInt(e -> e[0].toString().toLowerCase(Locale.ROOT).contains(words[0]) ? 0 : 1));
+        return out;
+    }
+
+    private void searchPage(int cx, int cw, int y) {
+        rh = 25;
+        if (query.trim().isEmpty()) {
+            text("Type with the keyboard, or tap a word:", cx + 4, y + 4, 1, GREY);
+            String[] words = { "sky", "waypoint", "crosshair", "island", "corner", "damage", "sound", "color", "animation" };
+            int three = (cw - 12) / 3;
+            for (int i = 0; i < words.length; i++) {
+                String w = words[i];
+                button(w, cx + (i % 3) * (three + 6), y + 18 + (i / 3) * 29, three, 0xFF56627A, () -> query = w);
+            }
+            button("Close search", cx, y + 110, cw, Theme.accent(), () -> query = null);
+            return;
+        }
+        List<Object[]> found = search(query);
+        for (int i = 0; i < found.size() && i < 7; i++) {
+            Object[] e = found.get(i);
+            int top = y + i * 28, page = (Integer) e[1];
+            String key = (String) e[2];
+            float keep = alpha;
+            int off = enter();
+            row(cx + off, top, cw, rh);
+            int end = cx + off + cw - (key == null ? 10 : 38);
+            text(fit((String) e[0], cw - 150), cx + off + 8, top + 9, 1, WHITE);
+            text(PAGES[page], end - font.method_1727(PAGES[page]), top + 9, 1, GREY);
+            if (key != null) {
+                boolean on = mod.on(key);
+                Ui.smooth(ctx, cx + off + cw - 30, top + 6, 22, 12, 6, a(on ? Theme.accent() : OFF));
+                Ui.smooth(ctx, cx + off + cw - (on ? 18 : 28), top + 8, 8, 8, 4, a(WHITE));
+                hit(cx + cw - 36, top, 36, rh, () -> {
+                    mod.flip(key);
+                    mod.save();
+                });
+            }
+            hit(cx, top, cw, rh, () -> select(page));
+            alpha = keep;
+        }
+        String more = found.isEmpty() ? "Nothing found" : found.size() > 7 ? (found.size() - 7) + " more, keep typing" : "";
+        text(more, cx + 4, y + 200, 1, GREY);
+        button("Erase", cx, y + 214, (cw - 6) / 2, 0xFF8FA0B8, () -> query = "");
+        button("Close search", cx + (cw - 6) / 2 + 6, y + 214, (cw - 6) / 2, Theme.accent(), () -> query = null);
+    }
+
+    private void waypointPage(int cx, int right, int two, int cw, int y) {
+        rh = 22;
+        Waypoints points = mod.waypoints;
+        button("Add here", cx, y, two, Theme.accent(), points::addHere);
+        button("Add by coordinates", right, y, two, Theme.accent(), () -> {
+            input = "";
+            renaming = null;
+        });
+        toggle("On-screen markers", "wp.markers", cx, y + 25, two);
+        toggle("Light beam", "wp.beam", right, y + 25, two);
+        toggle("Marks on compass", "wp.compass", cx, y + 50, two);
+        toggle("Save death point", "wp.death", right, y + 50, two);
+        if (input != null) {
+            Ui.smooth(ctx, cx, y + 76, cw - 116, 22, 6, a(Ui.mix(CARD, Theme.accent(), 0.25f)));
+            String shown = input + "_";
+            while (font.method_1727(shown) > cw - 130) shown = shown.substring(1);
+            text(shown, cx + 8, y + 83, 1, WHITE);
+            button("Save", cx + cw - 110, y + 76, 52, 0xFF6EE7B7, this::finishInput);
+            button("Cancel", cx + cw - 54, y + 76, 54, 0xFF8FA0B8, () -> input = null);
+            text(renaming != null ? "Type a new name" : "Type: x z   or   x y z   or   Base 100 64 -200", cx + 4, y + 102, 1, GREY);
+        } else {
+            text("Waypoints are kept separately for each world.", cx + 4, y + 82, 1, GREY);
+        }
+        List<Waypoints.Point> all = points.all();
+        Waypoints.Point target = points.target();
+        class_310 mc = class_310.method_1551();
+        int rows = 5, pages = Math.max(1, (all.size() + rows - 1) / rows);
+        sheet = Math.max(0, Math.min(sheet, pages - 1));
+        for (int i = 0; i < rows && sheet * rows + i < all.size(); i++) {
+            Waypoints.Point w = all.get(sheet * rows + i);
+            int top = y + 113 + i * 25;
+            float keep = alpha;
+            int off = enter();
+            row(cx + off, top, cw, rh);
+            Ui.smooth(ctx, cx + off + 6, top + 7, 8, 8, 4, a(Waypoints.tint(w)));
+            boolean tracked = target != null && target.name.equals(w.name);
+            String where = w.x + " " + w.y + " " + w.z;
+            if (mc.field_1724 != null && mc.field_1687 != null) {
+                where = w.dim.equals(Waypoints.dimension(mc)) ? Waypoints.distance(w, mc.field_1724) + " m "
+                        + Waypoints.bearing(w, mc.field_1724) + "  " + where : Island.pretty(w.dim);
+            }
+            int room = cw - 174;
+            String name = fit(w.name, room / 2);
+            text(name, cx + off + 18, top + 7, 1, tracked ? Waypoints.tint(w) : WHITE);
+            text(fit(where, room - font.method_1727(name) - 6), cx + off + 24 + font.method_1727(name), top + 7, 1, GREY);
+            alpha = keep;
+            button(tracked ? "Untrack" : "Track", cx + cw - 148, top, 50, tracked ? Theme.accent() : 0xFF56627A,
+                    () -> points.track(tracked ? null : w.name));
+            button("Rename", cx + cw - 96, top, 48, 0xFF8FA0B8, () -> {
+                renaming = w.name;
+                input = w.name;
+            });
+            button("Delete", cx + cw - 46, top, 46, 0xFFFF6B6B, () -> points.delete(w.name));
+        }
+        if (all.isEmpty()) text("No waypoints in this world yet.", cx + 4, y + 120, 1, GREY);
+        if (pages > 1) button("Page " + (sheet + 1) + "/" + pages, cx, y + 240, cw, 0xFF8FA0B8, () -> sheet = (sheet + 1) % pages);
+    }
+
+    private void finishInput() {
+        if (input == null) return;
+        boolean done = renaming != null ? mod.waypoints.rename(renaming, input) : mod.waypoints.addTyped(input);
+        if (done) input = renaming = null;
+    }
+
+    /** Judul lalu deretan tombol; yang terpilih berwarna aksen. */
+    private void choice(String label, String key, String[] names, int def, int cx, int cw, int y) {
+        text(label, cx + 4, y, 1, GREY);
+        int w = (cw - 6 * (names.length - 1)) / names.length, now = Math.floorMod(mod.number(key, def), names.length);
+        for (int i = 0; i < names.length; i++) {
+            int n = i;
+            button(names[i], cx + i * (w + 6), y + 11, w, i == now ? Theme.accent() : 0xFF56627A, () -> mod.set(key, n));
+        }
+    }
+
+    /** Kartu satu elemen HUD: berwarna kalau menyala, redup kalau mati. */
+    private void module(int i, int x, int y, int w) {
+        float keep = alpha;
+        int off = enter();
+        String key = GuiSwitch.KEYS[i];
+        boolean on = mod.on(key);
+        int fill = on ? Ui.mix(CARD, Theme.accent(), 0.3f) : CARD;
+        if (over(x, y, w, 19)) fill = Ui.mix(fill, 0xFFFFFF, 0.08f);
+        Ui.smooth(ctx, x + off, y, w, 19, 6, a(fill));
+        if (on) Ui.smooth(ctx, x + off + 5, y + 16, w - 10, 2, 1, a(Theme.accent()));
+        String s = fit(GuiSwitch.NAMES[i], w - 8);
+        text(s, x + off + (w - font.method_1727(s)) / 2f, y + 6, 1, on ? WHITE : 0xFF737B8C);
+        hit(x, y, w, 19, () -> {
+            mod.flip(key);
+            mod.save();
+        });
+        alpha = keep;
+    }
+
+    private void scannerPage(int cx, int right, int two, int cw, int y) {
+        rh = 22;
+        Scanner s = mod.scanner;
+        toggle("World Scanner", "scanner.on", cx, y, two);
+        toggle("Show box on HUD", "scanner", right, y, two);
+        toggle("Mob approaching alert", "note.mob", cx, y + 25, two);
+        toggle("Village nearby alert", "note.village", right, y + 25, two);
+        slider("Alert range", s.range(), 4, 32, "m", Theme.accent(), cx, y + 50, two, v -> mod.put("scanner.range", v));
+        toggle("Include players", "scanner.players", right, y + 50, two);
+        String[] name = { "Hostile", "Animals", "Villagers", "Items" };
+        int[] value = { s.hostile, s.animals, s.villagers, s.items };
+        int four = (cw - 18) / 4;
+        for (int i = 0; i < 4; i++) {
+            int x = cx + i * (four + 6);
+            Ui.smooth(ctx, x, y + 78, four, 34, 6, a(CARD));
+            text(name[i], x + 8, y + 83, 1, GREY);
+            text(Integer.toString(value[i]), x + 8, y + 95, 1.5f, i == 0 && value[i] > 0 ? 0xFFFF7A6B : WHITE);
+        }
+        String info = (s.light < 0 ? "" : "Block light " + s.light + (s.light == 0 ? " (mobs can spawn)" : "") + "    ")
+                + (s.lava >= 0 ? "Lava " + s.lava + " m away!" : "No lava close by");
+        text(fit(info, cw - 8), cx + 4, y + 118, 1, s.lava >= 0 ? 0xFFFF7A6B : GREY);
+        if (s.nearest.isEmpty()) text("Nothing detected within " + Scanner.RADIUS + " m.", cx + 4, y + 134, 1, GREY);
+        for (int i = 0; i < 6 && i < s.nearest.size(); i++) {
+            Scanner.Found f = s.nearest.get(i);
+            int top = y + 131 + i * 17;
+            Ui.smooth(ctx, cx, top, cw, 15, 4, a(CARD));
+            Ui.smooth(ctx, cx + 5, top + 5, 5, 5, 2, a(f.hostile ? 0xFFFF6B6B : 0xFF6EE787));
+            text(fit(f.name + (f.count > 1 ? "  x" + f.count : ""), cw - 90), cx + 16, top + 4, 1, WHITE);
+            String where = f.distance + " m " + f.direction;
+            text(where, cx + cw - font.method_1727(where) - 8, top + 4, 1, GREY);
+        }
+        text("Only what your game already sees. Some servers forbid radars.", cx + 4, y + 238, 1, GREY);
+    }
+
+    private void damagePage(int cx, int right, int two, int cw, int y) {
+        rh = 24;
+        toggle("Damage indicator", "damage.on", cx, y, cw);
+        toggle("Screen edge effect", "damage.screen", cx, y + 28, two);
+        toggle("Attacker direction", "damage.direction", right, y + 28, two);
+        toggle("Damage numbers", "damage.numbers", cx, y + 56, two);
+        toggle("Damage you deal + mob HP", "damage.dealt", right, y + 56, two);
+        text("Colors by type", cx + 4, y + 90, 1, GREY);
+        int three = (cw - 12) / 3;
+        Damage.Kind[] kinds = Damage.Kind.values();
+        for (int i = 0; i < kinds.length; i++) {
+            int x = cx + (i % 3) * (three + 6), top = y + 103 + (i / 3) * 25;
+            Ui.smooth(ctx, x, top, three, 21, 5, a(CARD));
+            Ui.smooth(ctx, x + 7, top + 6, 9, 9, 4, a(0xFF000000 | kinds[i].color));
+            text(kinds[i].label, x + 22, top + 7, 1, WHITE);
+        }
+    }
+
+    // ---------- notifikasi, crosshair, suara, profil, statistik ----------
+
+    private void notifications(int cx, int cw, int y) {
+        int three = (cw - 12) / 3;
+        List<Island.Entry> list = new ArrayList<>();
+        for (Island.Entry e : Island.HISTORY) if (filter < 0 || e.type == filter) list.add(e);
+        int rows = 7, pages = Math.max(1, (list.size() + rows - 1) / rows);
+        sheet = Math.max(0, Math.min(sheet, pages - 1));
+        rh = 22;
+        cycle("Show", filter < 0 ? "All" : Island.TYPE_NAMES[filter], cx, y, three, () -> {
+            filter = filter + 1 >= Island.TYPES.length ? -1 : filter + 1;
+            sheet = 0;
+        });
+        button("Clear all", cx + three + 6, y, three, 0xFFFF6B6B, Island.HISTORY::clear);
+        button("Settings", cx + 2 * (three + 6), y, three, Theme.accent(), () -> select(ISLAND));
+        if (list.isEmpty()) {
+            text("No notifications yet. They appear here while you play.", cx + 4, y + 40, 1, GREY);
+            return;
+        }
+        for (int i = 0; i < rows && sheet * rows + i < list.size(); i++) {
+            Island.Entry e = list.get(sheet * rows + i);
+            int top = y + 26 + i * 29;
+            float keep = alpha;
+            int off = enter();
+            row(cx + off, top, cw, 27);
+            Island.icon(ctx, e.type, cx + off + 6, top + 6, a(e.color));
+            String time = String.format(java.util.Locale.ROOT, "%tR", e.at);
+            text(fit(e.text, cw - 80), cx + off + 30, top + 5, 1, WHITE);
+            text(fit(Island.TYPE_NAMES[e.type] + "  -  " + e.sub, cw - 80), cx + off + 30, top + 16, 1, e.color);
+            text(time, cx + off + cw - font.method_1727(time) - 8, top + 10, 1, GREY);
+            alpha = keep;
+        }
+        if (pages > 1) {
+            button("< Newer", cx, y + 231, three, 0xFF8FA0B8, () -> sheet--);
+            text((sheet + 1) + " / " + pages, cx + cw / 2f - 12, y + 238, 1, GREY);
+            button("Older >", cx + 2 * (three + 6), y + 231, three, 0xFF8FA0B8, () -> sheet++);
+        }
+    }
+
+    private void crosshair(int cx, int right, int two, int cw, int y) {
+        rh = 22;
+        toggle("Custom crosshair", "cross.on", cx, y, two);
+        toggle("Dynamic (move / attack)", "cross.dynamic", right, y, two);
+        int shape = Math.floorMod(Crosshair.get(0), Crosshair.SHAPES.length);
+        cycle("Shape", Crosshair.SHAPES[shape], cx, y + 25, two, () -> mod.set("cross.shape", (shape + 1) % Crosshair.SHAPES.length));
+        int color = Crosshair.get(6);
+        cycle("Center dot", Crosshair.get(4) == 1 ? "On" : "Off", right, y + 25, two, () -> mod.set("cross.dot", 1 - Crosshair.get(4)));
+        slider("Size", Crosshair.get(1), 1, 16, "", Theme.accent(), cx, y + 50, two, v -> mod.put("cross.size", v));
+        slider("Thickness", Crosshair.get(2), 1, 4, "", Theme.accent(), right, y + 50, two, v -> mod.put("cross.thick", v));
+        slider("Gap", Crosshair.get(3), 0, 10, "", Theme.accent(), cx, y + 75, two, v -> mod.put("cross.gap", v));
+        cycle("Outline", Crosshair.get(5) == 1 ? "On" : "Off", right, y + 75, two, () -> mod.set("cross.outline", 1 - Crosshair.get(5)));
+        String[] channel = { "R", "G", "B" };
+        int[] tone = { 0xFFFF6B6B, 0xFF6EE787, 0xFF6BA8FF };
+        int three = (cw - 12) / 3;
+        for (int i = 0; i < 3; i++) {
+            int shift = 16 - i * 8;
+            slider(channel[i], color >> shift & 255, 0, 255, "", tone[i], cx + i * (three + 6), y + 100, three,
+                    v -> mod.put("cross.color", Crosshair.get(6) & ~(255 << shift) | v << shift));
+        }
+        int four = (cw - 18) / 4;
+        for (int i = 0; i < Crosshair.PRESETS.length; i++) {
+            int n = i;
+            button(Crosshair.PRESETS[i], cx + i * (four + 6), y + 125, four, 0xFF8FA0B8, () -> Crosshair.preset(n));
+        }
+        // pratinjau: separuh terang, separuh gelap, diperbesar 3x
+        int py = y + 152, ph = 96;
+        Ui.smooth(ctx, cx, py, cw, ph, 10, a(0xFF8FB4E8));
+        ctx.method_25294(cx + cw / 2, py + 4, cx + cw - 4, py + ph - 4, a(0xFF39452F));
+        class_4587 m = ctx.method_51448();
+        m.method_22903();
+        m.method_46416(cx + cw / 2f, py + ph / 2f, 0);
+        m.method_22905(2f, 2f, 1f);
+        if (alpha > 0.9f) Crosshair.draw(ctx, 0, 0, mod.on("cross.dynamic") ? (int) (Math.abs(System.currentTimeMillis() / 180 % 8 - 4)) : 0);
+        m.method_22909();
+    }
+
+    private void sound(int cx, int right, int two, int cw, int y, int step) {
+        toggle("Interface sounds", "sound.on", cx, y, cw);
+        slider("Volume", mod.number("sound.volume", 60), 0, 100, "%", Theme.accent(), cx, y + step, cw, v -> mod.put("sound.volume", v));
+        toggle("Click", "sound.click", cx, y + 2 * step, two);
+        toggle("Hover (quick menu)", "sound.hover", right, y + 2 * step, two);
+        toggle("Menu open / close", "sound.open", cx, y + 3 * step, two);
+        toggle("Island notification", "sound.note", right, y + 3 * step, two);
+        button("Test sound", cx, y + 4 * step, cw, Theme.accent(), () -> Sounds.play("note"));
+        text("Custom sounds: a resource pack can replace guiswitch:ui.*", cx + 4, y + 5 * step + 6, 1, GREY);
+        text("Volume also follows the game's Master volume.", cx + 4, y + 5 * step + 18, 1, GREY);
+    }
+
+    private void profiles(int cx, int cw, int y) {
+        rh = 22;
+        List<String> all = Profiles.list();
+        if (picked != null && !all.contains(picked)) picked = null;
+        int three = (cw - 12) / 3, rows = 5, pages = Math.max(1, (all.size() + rows - 1) / rows);
+        sheet = Math.max(0, Math.min(sheet, pages - 1));
+        button("New profile (save current)", cx, y, three * 2 + 6, Theme.accent(), () -> {
+            String name = Profiles.unused("Profile", Profiles.list());
+            if (mod.saveProfile(name)) picked = name;
+        });
+        button(pages > 1 ? "Page " + (sheet + 1) + "/" + pages : all.size() + " saved", cx + 2 * (three + 6), y, three,
+                0xFF8FA0B8, () -> sheet = (sheet + 1) % pages);
+        for (int i = 0; i < rows && sheet * rows + i < all.size(); i++) {
+            String name = all.get(sheet * rows + i);
+            boolean chosen = name.equals(picked);
+            String label = chosen && typing != null ? typing + "_" : name;
+            button(label, cx, y + 26 + i * 25, cw, chosen ? Theme.accent() : 0xFF56627A, () -> {
+                picked = name;
+                typing = null;
+            });
+        }
+        int by = y + 155;
+        if (picked == null) {
+            text("Tap a profile to load, overwrite, rename or delete it.", cx + 4, by + 8, 1, GREY);
+        } else if (typing != null) {
+            button("Save name", cx, by, three, 0xFF6EE7B7, this::finishRename);
+            button("Cancel", cx + three + 6, by, three, 0xFF8FA0B8, () -> typing = null);
+            text("Type a new name with the keyboard", cx + 4, by + 32, 1, GREY);
+        } else {
+            String name = picked;
+            button("Load", cx, by, three, 0xFF6EE7B7, () -> mod.loadProfile(name));
+            button("Overwrite", cx + three + 6, by, three, Theme.accent(), () -> mod.saveProfile(name));
+            button("Rename", cx + 2 * (three + 6), by, three, 0xFF8FA0B8, () -> typing = name);
+            boolean sure = resetAt != 0 && System.nanoTime() - resetAt < 3_000_000_000L;
+            button(sure ? "Tap again to delete" : "Delete", cx, by + 25, three, 0xFFFF6B6B, () -> {
+                if (sure) {
+                    Profiles.delete(name);
+                    picked = null;
+                    resetAt = 0;
+                } else {
+                    resetAt = System.nanoTime();
+                }
+            });
+        }
+        text("Import / export: copy .properties files in", cx + 4, y + 220, 1, GREY);
+        text("config/guiswitch/profiles/", cx + 4, y + 232, 1, WHITE);
+    }
+
+    private void stats(int cx, int cw, int y) {
+        Stats.Result r = Stats.read(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir());
+        if (r == null) {
+            text("No statistics file found.", cx + 4, y + 8, 1, WHITE);
+            text("Play a singleplayer world and pause once so it gets saved.", cx + 4, y + 22, 1, GREY);
+            text("Server statistics are kept by the server, not on your phone.", cx + 4, y + 34, 1, GREY);
+            return;
+        }
+        text(fit("World: " + r.world, cw - 8), cx + 4, y, 1, Theme.accent());
+        int two = (cw - 6) / 2;
+        for (int i = 0; i < r.rows.size(); i++) {
+            int x = cx + (i % 2) * (two + 6), top = y + 14 + (i / 2) * 40;
+            float keep = alpha;
+            int off = enter();
+            Ui.smooth(ctx, x + off, top, two, 36, 10, a(CARD));
+            text(r.rows.get(i)[0], x + off + 8, top + 6, 1, GREY);
+            text(r.rows.get(i)[1], x + off + 8, top + 19, 1.3f, WHITE);
+            alpha = keep;
+        }
+        text("From the last saved singleplayer world (updates on save).", cx + 4, y + 218, 1, GREY);
+    }
+
+    private void editor() {
+        class_310.method_1551().method_1507(new Editor(mod));
+    }
+
+    private void restoreLayout() {
+        mod.reset();
+        mod.put("islandpos", 0);
+        mod.save();
+    }
+
+    private void dashboard(int cx, int cw, int y, int step) {
+        int enabled = 0;
+        for (String k : GuiSwitch.KEYS) if (mod.on(k)) enabled++;
+        Runtime r = Runtime.getRuntime();
+        String[][] tiles = {
+            { "FPS", Integer.toString(class_310.method_1551().method_47599()) },
+            { "Memory", (r.totalMemory() - r.freeMemory()) / 1048576 + " MB" },
+            { "HUD items", enabled + " / " + GuiSwitch.KEYS.length },
+            { "Theme", Theme.PRESETS[Theme.preset()] } };
+        int tw = (cw - 18) / 4;
+        for (int i = 0; i < 4; i++) {
+            float keep = alpha;
+            int x = cx + i * (tw + 6), off = enter();
+            Ui.smooth(ctx, x + off, y, tw, 44, 10, a(CARD));
+            Ui.smooth(ctx, x + off + 8, y + 7, 14, 2, 1, a(Theme.accent()));
+            text(tiles[i][0], x + off + 8, y + 14, 1, GREY);
+            String v = tiles[i][1];
+            float size = font.method_1727(v) * 1.3f > tw - 12 ? 1 : 1.3f;
+            text(fit(v, tw - 12), x + off + 8, y + 27, size, WHITE);
+            alpha = keep;
+        }
+        int two = (cw - 6) / 2, right = cx + two + 6, top = y + 52;
+        toggle("HUD enabled", "hud", cx, top, two);
+        toggle("Dynamic Island", "island", right, top, two);
+        toggle("UI animations", "ui.anim", cx, top + step, two);
+        toggle("Visual effects", "ui.fx", right, top + step, two);
+        toggle("RGB block outline", "blockrgb", cx, top + 2 * step, two);
+        toggle("Remove dark backgrounds", "nodark", right, top + 2 * step, two);
+        button("Layout editor", cx, top + 3 * step + 4, two, Theme.accent(), this::editor);
+        button("Choose a theme", right, top + 3 * step + 4, two, Theme.accent(), () -> select(3));
+        button("Restore default layout", cx, top + 4 * step + 4, two, 0xFF8FA0B8, this::restoreLayout);
+        boolean sure = resetAt != 0 && System.nanoTime() - resetAt < 3_000_000_000L;
+        button(sure ? "Tap again to reset everything" : "Reset settings", right, top + 4 * step + 4, two, 0xFFFF6B6B, () -> {
+            if (sure) {
+                mod.resetAll();
+                resetAt = 0;
+            } else {
+                resetAt = System.nanoTime();
+            }
+        });
+    }
+
+    private void islandPage(int cx, int cw, int y) {
+        rh = 22;
+        int w = (cw - 6) / 2, right = cx + w + 6, step = 25;
+        int style = mod.number("island.type", -1);
+        int pos = Math.floorMod(mod.number("islandpos", 0), 3);
+        String[] places = { "Center", "Left", "Right" };
+        toggle("Dynamic Island", "island", cx, y, w);
+        cycle("Style", style < GuiSwitch.CLEAR || style > GuiSwitch.TEXT ? "Same as HUD" : GuiSwitch.TYPES[style], right, y, w,
+                () -> mod.set("island.type", style < GuiSwitch.CLEAR ? GuiSwitch.CLEAR : style >= GuiSwitch.TEXT ? -1 : style + 1));
+        cycle("Position", places[pos], cx, y + step, w, () -> {
+            mod.remove("island.x");
+            mod.remove("island.y");
+            mod.set("islandpos", (pos + 1) % 3);
+        });
+        button("Drag to any position", right, y + step, w, Theme.accent(), this::editor);
+        slider("Size", mod.number("island.size", 100), 75, 150, "%", Theme.accent(), cx, y + 2 * step, w,
+                v -> mod.put("island.size", v));
+        slider("Opacity", mod.number("island.opacity", 75), 20, 100, "%", Theme.accent(), right, y + 2 * step, w,
+                v -> mod.put("island.opacity", v));
+        slider("Duration", mod.number("island.seconds", 4), 2, 10, "s", Theme.accent(), cx, y + 3 * step, w,
+                v -> mod.put("island.seconds", v));
+        toggle("Compact when idle", "island.compact", right, y + 3 * step, w);
+        for (int i = 0; i < Island.TYPES.length; i++) {
+            toggle(Island.TYPE_NAMES[i], "note." + Island.TYPES[i], i % 2 == 0 ? cx : right, y + (4 + i / 2) * step, w);
+        }
+        button("Test notifications in game", cx, y + 9 * step, cw, Theme.accent(), () -> {
+            mod.testIsland();
+            method_25419();
+        });
+    }
+
+    private void themes(int cx, int cw, int y) {
+        int chip = (cw - 20) / 6;
+        for (int i = 0; i < Theme.PRESETS.length; i++) {
+            float keep = alpha;
+            int x = cx + (i % 6) * (chip + 4), top = y + (i / 6) * 21, off = enter(), n = i;
+            boolean chosen = Theme.preset() == i;
+            Ui.smooth(ctx, x + off, top, chip, 18, 6, a(chosen ? Theme.accent() : CARD));
+            Ui.smooth(ctx, x + off + 5, top + 5, 8, 8, 4, a(chosen ? ink(Theme.accent()) : 0xFF000000 | Theme.accentOf(i)));
+            text(fit(Theme.PRESETS[i], chip - 18), x + off + 16, top + 5, 1, chosen ? ink(Theme.accent()) : WHITE);
+            hit(x, top, chip, 18, () -> Theme.apply(n));
+            alpha = keep;
+        }
+        rh = 22;
+        int bw = Math.min(56, (cw - 110) / 3);
+        for (int i = 0; i < Theme.SLOTS; i++) {
+            int slot = i + 1, top = y + 68 + i * 25;
+            float keep = alpha;
+            int off = enter();
+            int[] saved = Theme.load(slot);
+            row(cx + off, top, cw, rh);
+            Ui.smooth(ctx, cx + off + 8, top + 5, 11, 11, 5, a(saved == null ? 0x40FFFFFF : 0xFF000000 | saved[0]));
+            text("Theme " + slot + (saved == null ? "  (empty)" : ""), cx + off + 26, top + 7, 1, WHITE);
+            alpha = keep;
+            int bx = cx + cw - 3 * bw - 12;
+            button("Save", bx, top, bw, Theme.accent(), () -> Theme.saveSlot(slot));
+            button("Load", bx + bw + 4, top, bw, saved == null ? 0x668FA0B8 : 0xFF6EE7B7, () -> Theme.loadSlot(slot));
+            button("Delete", bx + 2 * (bw + 4), top, bw, saved == null ? 0x668FA0B8 : 0xFFFF6B6B, () -> Theme.deleteSlot(slot));
+        }
+        int two = (cw - 6) / 2;
+        List<String> files = Profiles.names("themes", ".theme");
+        button("Export theme to file", cx, y + 172, two, Theme.accent(), Profiles::exportTheme);
+        String next = files.isEmpty() ? null : files.get(Math.floorMod(sheet, files.size()));
+        button(next == null ? "Import: no files yet" : "Import " + next, cx + two + 6, y + 172, two,
+                next == null ? 0x668FA0B8 : 0xFF6EE7B7, () -> {
+                    if (next != null && Profiles.importTheme(next)) sheet++;
+                });
+        text("Theme files: config/guiswitch/themes/", cx + 4, y + 204, 1, GREY);
+    }
+
+    private void colors(int cx, int cw, int y) {
+        rh = 25;
+        String[] channel = { "R", "G", "B" };
+        int[] tone = { 0xFFFF6B6B, 0xFF6EE787, 0xFF6BA8FF };
+        String[] parts = { "Accent ", "Menu tint " };
+        int three = (cw - 12) / 3;
+        for (int part = 0; part < 2; part++) {
+            int color = Theme.get(part);
+            for (int i = 0; i < 3; i++) {
+                int shift = 16 - i * 8, p = part;
+                slider(parts[part] + channel[i], color >> shift & 255, 0, 255, "", tone[i], cx + i * (three + 6),
+                        y + part * 28, three, v -> Theme.change(p, Theme.get(p) & ~(255 << shift) | v << shift));
+            }
+        }
+        slider("Menu opacity", Theme.uiOpacity(), 30, 100, "%", Theme.accent(), cx, y + 56, cw, v -> mod.put("theme.ui", v));
+        text("HUD text color (all)", cx + 4, y + 86, 1, GREY);
+        int sw = (cw - 36) / 10, picked = Math.floorMod(mod.number("hud.color", 0), GuiSwitch.COLORS.length);
+        for (int i = 0; i < GuiSwitch.COLORS.length; i++) {
+            int x = cx + (i % 10) * (sw + 4), top = y + 97 + (i / 10) * 18, n = i;
+            if (i == picked) Ui.smooth(ctx, x - 1, top - 1, sw + 2, 16, 5, a(WHITE));
+            Ui.smooth(ctx, x, top, sw, 14, 4, a(i == 0 ? 0xFFFFFFFF : GuiSwitch.COLORS[i]));
+            if (i == 0) text("Aa", x + (sw - 11) / 2f, top + 3, 1, 0xFF10131A);
+            hit(x, top, sw, 16, () -> mod.set("hud.color", n));
+        }
+        int two = (cw - 6) / 2, right = cx + two + 6;
+        int round = mod.number("hud.round", GuiSwitch.type() == GuiSwitch.OUTLINE ? 4 : 1);
+        slider("HUD corners", round, 0, 12, "", Theme.accent(), cx, y + 136, two, v -> mod.roundAll(v));
+        slider("Menu corners", Ui.menuCorner(), 0, 16, "", Theme.accent(), right, y + 136, two, v -> mod.put("ui.round", v));
+        slider("HUD background", mod.number("hud.bga", 33), 0, 90, "%", Theme.accent(), cx, y + 164, two,
+                v -> mod.put("hud.bga", v));
+        toggle("Theme color on HUD", "hud.themed", right, y + 164, two);
+        preview(cx, y + 193, cw, 62);
+        text("Corners for one HUD only: Layout editor", cx + 4, y + 260, 1, GREY);
+    }
+
+    // ---------- sentuhan ----------
+
+    private void slide(double vx) {
+        float part = Ui.clamp((float) (vx - dragging.x) / dragging.w);
+        dragging.set.accept(Math.round(dragging.min + part * (dragging.max - dragging.min)));
+    }
+
+    @Override
+    public boolean method_25402(double x, double y, int button) {
+        if (closingAt != 0) return true;
+        double vx = x / scale, vy = y / scale;
+        clickAt = System.nanoTime();
+        clickX = (int) vx;
+        clickY = (int) vy;
+        for (int i = 0; i < tracks.size(); i++) {
+            int[] t = tracks.get(i);
+            if (vx >= t[0] && vy >= t[1] && vx < t[0] + t[2] && vy < t[1] + t[3]) {
+                dragging = sliders.get(i);
+                slide(vx);
+                Sounds.play("click");
+                return true;
+            }
+        }
+        for (int i = 0; i < hits.size(); i++) {
+            int[] h = hits.get(i);
+            if (vx >= h[0] && vy >= h[1] && vx < h[0] + h[2] && vy < h[1] + h[3]) {
+                Sounds.play("click");
+                actions.get(i).run();
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean method_25403(double x, double y, int button, double dx, double dy) {
+        if (dragging == null) return false;
+        slide(x / scale);
+        return true;
+    }
+
+    @Override
+    public boolean method_25406(double x, double y, int button) {
+        if (dragging != null) {
+            dragging = null;
+            mod.save();
+        }
+        return true;
+    }
+
+    @Override
+    public void method_25419() {
+        mod.save();
+        if (closingAt == 0) {
+            closingAt = System.nanoTime(); // tutup setelah animasi selesai
+            Sounds.play("close");
+        }
+    }
+
+    /** Mengetik nama profil baru (keyboard). */
+    @Override
+    public boolean method_25400(char c, int modifiers) {
+        boolean letter = Character.isLetterOrDigit(c) || c == ' ' || c == '-' || c == '_';
+        if (input != null) {
+            if (letter && input.length() < 40) input += c;
+            return true;
+        }
+        if (typing == null) {
+            // mengetik di mana saja di menu langsung mencari
+            if (!letter || (query == null && c == ' ')) return query != null;
+            if (query == null) query = "";
+            if (query.length() < 30) query += c;
+            return true;
+        }
+        if (typing.length() < 20 && !Profiles.clean("a" + c).equals("a")) typing += c;
+        else if (c == ' ' && typing.length() < 20) typing += c;
+        return true;
+    }
+
+    @Override
+    public boolean method_25404(int key, int scan, int modifiers) {
+        if (input != null) {
+            if (key == 259 && !input.isEmpty()) input = input.substring(0, input.length() - 1);
+            else if (key == 257 || key == 335) finishInput();
+            else if (key == 256) input = null;
+            return true;
+        }
+        if (query != null) {
+            if (key == 259 && !query.isEmpty()) query = query.substring(0, query.length() - 1);
+            else if (key == 256) query = null;
+            else if ((key == 257 || key == 335) && !query.trim().isEmpty()) {
+                List<Object[]> found = search(query);
+                if (!found.isEmpty()) select((Integer) found.get(0)[1]);
+            }
+            return true;
+        }
+        if (typing != null) {
+            if (key == 259 && !typing.isEmpty()) typing = typing.substring(0, typing.length() - 1); // backspace
+            else if (key == 257 || key == 335) finishRename(); // enter
+            else if (key == 256) typing = null; // escape
+            return true;
+        }
+        if (key == 256) {
+            method_25419();
+            return true;
+        }
+        return false;
+    }
+
+    private void finishRename() {
+        if (picked != null && Profiles.rename(picked, typing)) picked = Profiles.clean(typing);
+        typing = null;
+    }
+
+    @Override
+    public boolean method_25421() {
+        return false;
+    }
+}
