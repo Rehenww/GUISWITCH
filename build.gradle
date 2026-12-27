@@ -3,7 +3,7 @@ plugins { id 'net.fabricmc.fabric-loom-remap' version '1.14-SNAPSHOT' }
 def mc = project.findProperty('mc') ?: '1.21.1'
 def fabricApi = ['1.21.1': '0.115.0+1.21.1', '1.21.11': '0.141.2+1.21.11'][mc]
 
-version = "1.5.3+${mc}"
+version = "1.5.4+${mc}"
 
 dependencies {
     minecraft "com.mojang:minecraft:${mc}"
@@ -31,6 +31,6 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     inputs.property 'mc', mc
     filesMatching('fabric.mod.json') {
-        filter { it.replace('1.5.3+1.21.1', "1.5.3+${mc}").replace('"minecraft": "1.21.1"', "\"minecraft\": \"${mc}\"") }
+        filter { it.replace('1.5.4+1.21.1', "1.5.4+${mc}").replace('"minecraft": "1.21.1"', "\"minecraft\": \"${mc}\"") }
     }
 }

@@ -2,14 +2,14 @@ package guiswitch;
 
 import net.minecraft.*;
 
-import java.util.Random;
+import java.util.*;
 
 /** Tema langit dan awan cirrus. Hanya mengubah tampilan di dunia Overworld. */
 public final class World {
     private World() {}
 
     static final String[] SKIES = { "Off", "Sunset", "Golden Hour", "Sakura", "Ocean", "Emerald", "Aurora", "Galaxy", "Blood Moon" };
-    static final String[] CLOUDS = { "Default", "Cirrus", "Off" };
+    static final String[] CLOUDS = { "Default", "Cirrus", "Off", "Puffy", "Hearts" };
     static final String[] DROPS = { "Default", "Lying 3D", "Floating 3D" };
     // langit atas, cakrawala, warna awan
     static final int[][] COLORS = { null,
@@ -103,7 +103,7 @@ public final class World {
     }
 
     static void drawClouds(class_4597 consumers, class_4587.class_4665 entry, class_243 camera, class_243 color) {
-        if (broken || clouds != 1 || !overworld) return;
+        if (broken || clouds == 0 || clouds == 2 || !overworld) return;
         try {
             if (consumers == null) return;
             int rgb = channel(color.field_1352) << 16 | channel(color.field_1351) << 8 | channel(color.field_1350);
@@ -114,6 +114,10 @@ public final class World {
             height = Math.min(height, HEIGHT) * scale;
             double drift = (System.currentTimeMillis() % 640_000_000L) * 0.0015;
             class_4588 out = Compat.buffer(consumers, Compat.quads());
+            if (clouds != 1) {
+                shapes(out, entry, camera, rgb, scale, height, drift, clouds == 3 ? PUFF : HEART);
+                return;
+            }
             for (float[] s : STREAKS) {
                 float ox = wrap(s[0] + drift - camera.field_1352), oz = wrap(s[1] - camera.field_1350);
                 if (ox * ox + oz * oz > (REACH + 130) * (REACH + 130)) continue;
@@ -133,9 +137,61 @@ public final class World {
             }
         } catch (Throwable t) {
             broken = true;
-            System.err.println("[GuiSwitch] Cirrus clouds disabled after an error:");
+            System.err.println("[GuiSwitch] Custom clouds disabled after an error:");
             t.printStackTrace();
         }
+    }
+
+    // ---------- awan balok ----------
+
+    /** Balok satu gumpalan: x0, y0, z0, x1, y1, z1. */
+    private static final float[][] PUFF = {
+        { -22, 0, -10, 22, 7, 10 }, { -14, 7, -8, 2, 14, 8 }, { 4, 7, -6, 16, 11, 6 },
+        { -32, 0, -6, -22, 5, 6 }, { 22, 0, -7, 30, 5, 7 } };
+    private static final float[][] HEART = hearts();
+
+    /** Hati piksel yang rebah, terlihat dari bawah. */
+    private static float[][] hearts() {
+        String[] rows = { ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..." };
+        List<float[]> out = new ArrayList<>();
+        for (int z = 0; z < rows.length; z++) {
+            for (int from = 0, to; from < 7; from = to + 1) {
+                to = from;
+                while (to < 7 && rows[z].charAt(to) == '#') to++;
+                if (to > from) out.add(new float[] { from * 7 - 24.5f, 0, 21 - z * 7 - 7, to * 7 - 24.5f, 5, 21 - z * 7 });
+            }
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static void shapes(class_4588 out, class_4587.class_4665 entry, class_243 camera, int rgb, float scale,
+            float height, double drift, float[][] shape) {
+        Random r = new Random(1504L);
+        List<Pet.Face> faces = new ArrayList<>();
+        for (int c = 0; c < 36; c++) {
+            float px = (c % 6) * 160 + r.nextFloat() * 90, pz = (c / 6) * 160 + r.nextFloat() * 90;
+            float size = 0.7f + r.nextFloat() * 0.6f, lift = r.nextFloat() * 12;
+            float ox = wrap(px + drift - camera.field_1352), oz = wrap(pz - camera.field_1350);
+            float visible = fade(ox, oz);
+            if (visible <= 0) continue;
+            int first = faces.size();
+            for (float[] b : shape) {
+                double[][] v = new double[8][3];
+                for (int i = 0; i < 8; i++) {
+                    v[i][0] = (ox + b[(i & 1) == 0 ? 0 : 3] * size) * scale;
+                    v[i][1] = height + (lift + b[(i & 2) == 0 ? 1 : 4] * size) * scale;
+                    v[i][2] = (oz + b[(i & 4) == 0 ? 2 : 5] * size) * scale;
+                }
+                Pet.faces(faces, v, rgb);
+            }
+            int a = Math.round(230 * Math.min(1, visible)) << 24;
+            for (int i = first; i < faces.size(); i++) { // bayangan dibuat tipis supaya awan tidak kusam
+                Pet.Face f = faces.get(i);
+                f.color = Ui.mix(f.color & 0xFFFFFF, rgb, 0.7f) & 0xFFFFFF | a;
+            }
+        }
+        faces.sort((a, b) -> Double.compare(b.far, a.far));
+        Pet.emit(out, entry, faces);
     }
 
     private static void put(class_4588 out, class_4587.class_4665 entry, float x, float y, float z, int color) {

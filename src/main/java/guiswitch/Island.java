@@ -443,7 +443,7 @@ final class Island {
         int alpha = Math.max(20, Math.min(100, mod.number("island.opacity", 75))) * 255 / 100;
         float opacity = alpha / 255f;
         if (capsule) { // pil hitam pekat
-            Ui.round(ctx, left, y, w, h, capRound, Math.min(255, alpha + 55) << 24 | 0x0A0A0E);
+            Ui.round(ctx, left, y, w, h, capRound, GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, 1));
         } else {
             GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity);
         }

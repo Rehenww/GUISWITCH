@@ -997,13 +997,22 @@ public class GuiSwitch implements ClientModInitializer {
         put("hud.round", v);
     }
 
+    static final String[] BACKGROUNDS = { "Default", "See-through", "Solid" };
+
+    /** Warna latar menurut pilihan transparansi: bawaan, tembus pandang, atau pekat. */
+    static int bg(int color, float a) {
+        int mode = instance == null ? 0 : Math.floorMod(instance.number("hud.bg", 0), BACKGROUNDS.length);
+        if (mode == 0) return Ui.alpha(color, a);
+        return Ui.alpha((mode == 1 ? 0x50000000 : 0xFF000000) | color & 0xFFFFFF, a);
+    }
+
     /** Latar satu kotak HUD menurut jenisnya. */
     static void panel(class_332 ctx, int type, int x, int y, int w, int h, int r, float a) {
         int round = Math.max(0, Math.min(cornerFor(type), Math.min(w, h) / 2));
         switch (type) {
             case CLEAR: // latar VCraft
             case DYNAMIC: { // hanya pulaunya yang berbentuk kapsul; kotak lain memakai latar VCraft
-                int c = Ui.alpha(hudBackground(), a);
+                int c = bg(hudBackground(), a);
                 if (round == 1) {
                     ctx.method_25294(x + 1, y, x + w - 1, y + 1, c);
                     ctx.method_25294(x, y + 1, x + w, y + h - 1, c);
@@ -1014,13 +1023,13 @@ public class GuiSwitch implements ClientModInitializer {
                 break;
             }
             case OUTLINE:
-                Ui.round(ctx, x, y, w, h, round, Ui.alpha(0x20000000, a));
+                Ui.round(ctx, x, y, w, h, round, bg(0x20000000, a));
                 Ui.ring(ctx, x, y, w, h, round, Ui.alpha(instance.accent(), a));
                 break;
             case TEXT:
                 break;
             case NEO: { // gelap bening bernuansa tema, dengan garis terang tipis
-                Ui.round(ctx, x, y, w, h, round, Ui.alpha(0xB8000000 | Ui.mix(0x0D1117, Theme.accent(), 0.12f) & 0xFFFFFF, a));
+                Ui.round(ctx, x, y, w, h, round, bg(0xB8000000 | Ui.mix(0x0D1117, Theme.accent(), 0.12f) & 0xFFFFFF, a));
                 Ui.ring(ctx, x, y, w, h, round, Ui.alpha(0x46FFFFFF, a));
                 if (w > round * 2 + 4) ctx.method_25294(x + round, y + 1, x + w - round, y + 2, Ui.alpha(0x26FFFFFF, a));
                 break;

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.4
+- HUD background: default, see-through or solid, for every HUD box
+- New clouds: Puffy and Hearts
+
 ## 1.5.3
 - 12 hats and 9 wing styles
 - Island text is static (clock and biome), no lyric effect
