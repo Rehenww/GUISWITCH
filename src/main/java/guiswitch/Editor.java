@@ -35,27 +35,32 @@ public class Editor extends BaseScreen {
         ctx.method_25294(0, 0, sw, sh, 0x60000000);
         GuiSwitch.previewName = true;
 
-        for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
+        // yang mati digambar dulu supaya berada di bawah gambar HUD yang aktif
+        for (int n = 0; n < GuiSwitch.KEYS.length * 2; n++) {
+            int i = n % GuiSwitch.KEYS.length;
             String key = GuiSwitch.KEYS[i];
+            boolean live = i == selected || mod.on(key);
+            if (live != (n >= GuiSwitch.KEYS.length)) continue;
             int[] p = mod.place(key, sw, sh);
             float k = mod.elementScale(key);
+            // yang aktif digambar asli (sama beratnya dengan HUD biasa); yang mati cukup kotak bernama
+            boolean real = live;
             int[] size;
-            if (i == selected) {
-                // hanya elemen terpilih yang digambar asli; sisanya kotak ringan supaya FPS tidak turun
+            if (real) {
                 size = mod.styled(key, ctx, mc, p[0], p[1], 1, i);
-                if (size == null) size = GuiSwitch.textPill(ctx, font, GuiSwitch.NAMES[i], p[0], p[1]);
+                if (size == null) size = sample(ctx, font, key, i, p[0], p[1]);
+                else mod.sizes[i] = size;
             } else {
                 size = mod.sizes[i];
                 if (size == null) size = new int[] { font.method_1727(GuiSwitch.NAMES[i]) + 8, 13 };
             }
-            boolean real = i == selected;
             int[] raw = size;
             size = new int[] { Math.round(raw[0] * k), Math.round(raw[1] * k) };
             int x = Math.max(0, Math.min(p[0], sw - size[0]));
             int y = Math.max(0, Math.min(p[1], sh - size[1]));
             boxes[i] = new int[] { x, y, size[0], size[1] };
             if (!real) placeholder(ctx, font, key, i, x, y, size[0], size[1]);
-            if (!mod.on(key)) ctx.method_25294(x, y, x + size[0], y + size[1], 0xA0FF0000);
+            if (!mod.on(key)) ctx.method_25294(x, y, x + size[0], y + size[1], 0x60FF0000);
             outline(ctx, boxes[i], i == selected ? GuiSwitch.YELLOW : 0x80FFFFFF);
         }
 
@@ -73,6 +78,22 @@ public class Editor extends BaseScreen {
         row(ctx, font, labels, 0, 3, sh / 2 - 12);
         row(ctx, font, labels, 3, 7, sh / 2 + 12);
         row(ctx, font, labels, 7, 9, sh / 2 + 36);
+    }
+
+    /** Contoh isi untuk elemen yang sedang tidak punya data (tangan kosong, tanpa efek, dan sebagainya). */
+    private int[] sample(class_332 ctx, class_327 font, String key, int i, int x, int y) {
+        String text;
+        switch (key) {
+            case "armor": text = "Helmet  407/407"; break;
+            case "mainhand": text = "Sword  2031/2031"; break;
+            case "offhand": text = "Shield  336/336"; break;
+            case "effects": text = "Speed II  1:30"; break;
+            case "target": text = "Oak Log  -  Axe"; break;
+            case "count": text = "x64"; break;
+            case "waypoint": text = "Home  63 m W"; break;
+            default: text = GuiSwitch.NAMES[i];
+        }
+        return GuiSwitch.textPill(ctx, font, text, x, y);
     }
 
     private int corner(String key) {

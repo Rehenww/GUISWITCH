@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.7
+- Layout editor shows the real picture of every enabled HUD element
+
 ## 1.5.6
 - Island shape: Floating or Notch (attached to the top edge)
 
