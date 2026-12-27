@@ -7,8 +7,10 @@ import net.minecraft.*;
 final class Cosmetics {
     private Cosmetics() {}
 
-    static final String[] HATS = { "Off", "Headphones", "Top hat", "Crown", "Straw hat" };
-    static final String[] WINGS = { "Off", "Angel", "Demon", "Butterfly" };
+    static final String[] HATS = { "Off", "Headphones", "Top hat", "Crown", "Straw hat",
+            "Wizard", "Santa", "Cap", "Halo", "Horns", "Bunny ears", "Cat ears", "Cowboy" };
+    static final String[] WINGS = { "Off", "Angel", "Demon", "Butterfly",
+            "Dragon", "Phoenix", "Fairy", "Ice", "Rainbow", "Shadow" };
 
     /** Balok dalam satuan piksel pemain: x samping, y atas, z depan; asalnya di leher. */
     private static float[] b(int color, float x0, float y0, float z0, float x1, float y1, float z1) {
@@ -32,10 +34,40 @@ final class Cosmetics {
             b(0xFFD95A, 3, 9.4f, -4.4f, 4.4f, 11.2f, -3.6f), b(0xE0475A, -0.6f, 8, 4.4f, 0.6f, 9, 4.7f) },
         { // topi jerami
             b(0xE2BE6A, -7, 7.8f, -7, 7, 8.5f, 7), b(0xEDCD7D, -4.3f, 8.5f, -4.3f, 4.3f, 11, 4.3f),
-            b(0xC2453C, -4.4f, 8.5f, -4.4f, 4.4f, 9.6f, 4.4f) } };
+            b(0xC2453C, -4.4f, 8.5f, -4.4f, 4.4f, 9.6f, 4.4f) },
+        { // penyihir
+            b(0x4B2E83, -6.5f, 7.9f, -6.5f, 6.5f, 8.7f, 6.5f), b(0x5C3A9E, -4, 8.7f, -4, 4, 11.5f, 4),
+            b(0x5C3A9E, -2.8f, 11.5f, -3.2f, 2.8f, 14, 2.4f), b(0x6B47B5, -1.6f, 14, -3.4f, 1.6f, 16.5f, -0.2f),
+            b(0x6B47B5, -0.7f, 16.5f, -4.4f, 0.7f, 18, -2.4f), b(0xF2C230, -4.1f, 8.7f, -4.1f, 4.1f, 9.8f, 4.1f),
+            b(0xFFE06A, -0.8f, 11.8f, 2.4f, 0.8f, 13.4f, 2.8f) },
+        { // santa
+            b(0xFFFFFF, -4.8f, 7.4f, -4.8f, 4.8f, 9.2f, 4.8f), b(0xD8313F, -4, 9.2f, -4, 4, 11.4f, 4),
+            b(0xD8313F, -1.5f, 11.4f, -3, 3.5f, 13.2f, 2), b(0xD8313F, 2, 10.5f, -2, 6, 12.4f, 1),
+            b(0xFFFFFF, 5, 8.6f, -1.8f, 7.6f, 11.2f, 0.8f) },
+        { // topi bisbol
+            b(0x2F6BE0, -4.4f, 7.2f, -4.4f, 4.4f, 9.6f, 4.4f), b(0x3D7DF0, -3, 9.6f, -3, 3, 10.4f, 3),
+            b(0x1D4FB8, -4, 7.2f, 4.4f, 4, 8, 8), b(0xFFFFFF, -1.2f, 8, 4.4f, 1.2f, 9.4f, 4.7f) },
+        { // lingkaran cahaya
+            b(0xFFE46B, -4, 11, 3, 4, 11.8f, 4), b(0xFFE46B, -4, 11, -4, 4, 11.8f, -3),
+            b(0xFFD93D, -4, 11, -3, -3, 11.8f, 3), b(0xFFD93D, 3, 11, -3, 4, 11.8f, 3) },
+        { // tanduk
+            b(0xA8202E, -4.6f, 7, -1, -2.8f, 9.4f, 1), b(0xC22B3A, -5.4f, 9, -0.8f, -4, 11, 0.8f),
+            b(0xE0475A, -5.6f, 11, -0.5f, -4.8f, 12.6f, 0.5f), b(0xA8202E, 2.8f, 7, -1, 4.6f, 9.4f, 1),
+            b(0xC22B3A, 4, 9, -0.8f, 5.4f, 11, 0.8f), b(0xE0475A, 4.8f, 11, -0.5f, 5.6f, 12.6f, 0.5f) },
+        { // telinga kelinci
+            b(0xF4F4F8, -3.4f, 8, -0.8f, -1.2f, 15, 0.8f), b(0xF29AB0, -2.8f, 9, 0.8f, -1.8f, 14, 1.1f),
+            b(0xF4F4F8, 1.2f, 8, -0.8f, 3.4f, 15, 0.8f), b(0xF29AB0, 1.8f, 9, 0.8f, 2.8f, 14, 1.1f) },
+        { // telinga kucing
+            b(0x2B2D36, -4.4f, 8, -1, -1.4f, 10, 1), b(0x2B2D36, -4.2f, 10, -0.8f, -2.6f, 11.4f, 0.8f),
+            b(0xF29AB0, -3.6f, 8.4f, 1, -2.2f, 10, 1.3f), b(0x2B2D36, 1.4f, 8, -1, 4.4f, 10, 1),
+            b(0x2B2D36, 2.6f, 10, -0.8f, 4.2f, 11.4f, 0.8f), b(0xF29AB0, 2.2f, 8.4f, 1, 3.6f, 10, 1.3f) },
+        { // koboi
+            b(0x7A4A26, -7, 7.8f, -6, 7, 8.6f, 6), b(0x7A4A26, -7.6f, 8.6f, -5, -6, 9.8f, 5),
+            b(0x7A4A26, 6, 8.6f, -5, 7.6f, 9.8f, 5), b(0x8C5830, -3.8f, 8.6f, -4, 3.8f, 12, 4),
+            b(0x3A2414, -3.9f, 8.6f, -4.1f, 3.9f, 9.8f, 4.1f) } };
 
     /** Sayap kiri (x positif); kanan adalah cerminnya. Engselnya di x = 1, z = -2.4. */
-    private static final float[][][] WING = { {}, angel(), demon(), butterfly() };
+    private static final float[][][] WING = { {}, angel(), demon(), butterfly(), dragon(), phoenix(), fairy(), ice(), rainbow(), shadow() };
 
     /** Satu bilah tegak selebar 2 piksel; bilah berderet membentuk siluet sayap. */
     private static void strip(List<float[]> out, int color, int i, float low, float high) {
@@ -76,6 +108,48 @@ final class Cosmetics {
             }
         }
         return out.toArray(new float[0][]);
+    }
+
+    /** Sayap dari profil: tepi atas, tepi bawah, lalu warna lapisan dari atas ke bawah. */
+    private static float[][] layered(float[] top, float[] bottom, int[] odd, int[] even) {
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < top.length; i++) {
+            int[] colors = i % 2 == 0 ? even : odd;
+            float part = (top[i] - bottom[i]) / colors.length;
+            for (int c = 0; c < colors.length; c++) strip(out, colors[c], i, top[i] - (c + 1) * part, top[i] - c * part);
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static float[][] dragon() {
+        return layered(new float[] { 0, 3, 5.5f, 7.5f, 6, 5, 4, 2.5f, 1 }, new float[] { -7, -8, -5, -11, -5, -9, -3, -7, -4 },
+                new int[] { 0x1F4D2B, 0x2F8A48, 0x2F8A48 }, new int[] { 0x1F4D2B, 0x3BA25A, 0x2F8A48 });
+    }
+
+    private static float[][] phoenix() {
+        return layered(new float[] { -1, 1.5f, 3.5f, 5, 6, 7, 7.5f, 8, 6 }, new float[] { -8, -11, -9, -11, -7, -8, -4, -3, 1 },
+                new int[] { 0xFFE45C, 0xFF9A2E, 0xE8432A }, new int[] { 0xFFF08A, 0xFFAE3D, 0xC92E22 });
+    }
+
+    private static float[][] fairy() {
+        return layered(new float[] { 0, 4, 6, 7, 6, 3 }, new float[] { -5, -8, -9, -7, -4, -1 },
+                new int[] { 0xFFD6F2, 0xF7A8E0 }, new int[] { 0xE9FBFF, 0xA9E8F5 });
+    }
+
+    private static float[][] ice() {
+        return layered(new float[] { -1, 3, 1, 6, 3, 8, 5, 9 }, new float[] { -6, -9, -5, -8, -3, -5, 0, 3 },
+                new int[] { 0xFFFFFF, 0x9FDCFF }, new int[] { 0xD5F3FF, 0x5FB4F0 });
+    }
+
+    private static float[][] rainbow() {
+        int[] colors = { 0xFF5A5A, 0xFFA23C, 0xFFE24A, 0x55D86A, 0x4AA8FF, 0x9B6BF0 };
+        return layered(new float[] { -1, 1, 2.5f, 3.5f, 4.5f, 5, 5, 4 },
+                new float[] { -7, -9.5f, -10.5f, -10, -8.5f, -6.5f, -4, -1 }, colors, colors);
+    }
+
+    private static float[][] shadow() {
+        return layered(new float[] { -1, 2, 4.5f, 6, 7, 6.5f, 5, 3, 1 }, new float[] { -9, -12, -10, -13, -9, -10, -6, -7, -3 },
+                new int[] { 0x15151C, 0x23232E, 0x4A2A6B }, new int[] { 0x15151C, 0x1B1B24, 0x6A3A9A });
     }
 
     private static boolean broken;

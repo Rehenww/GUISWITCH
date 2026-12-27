@@ -391,9 +391,9 @@ final class Island {
         boolean capsule = type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
         boolean compact = !capsule && mod.on("island.compact") && notes.isEmpty() && ms - activeAt > 4000;
         int top = capsule ? 20 : 16;
-        String[] words = capsule ? lyric(mc, ms, t, clock, day, speed > 1) : null;
+        String label = capsule ? label(mc, clock, day) : null;
         float wantW = compact ? font.method_1727(clock) + 26 : Math.max(200, font.method_1727(clock + day) + 90), wantH = top;
-        if (capsule) wantW = Math.max(120, lineWidth(font, words) + 52);
+        if (capsule) wantW = Math.max(120, font.method_1727(label) + 52);
         if (!notes.isEmpty()) {
             Note n = notes.get(0);
             wantW = Math.max(wantW, Math.max(font.method_1727(n.text), font.method_1727(n.sub)) + 46);
@@ -450,7 +450,8 @@ final class Island {
 
         if (capsule) {
             badge(ctx, left + 2, y + 2, night);
-            karaoke(ctx, font, words, ms, cx, left + 21, y + 6, w - 40);
+            String text = font.method_1727(label) > w - 40 ? clock : label; // pulau masih melebar
+            GuiSwitch.draw(ctx, font, text, Math.max(left + 21, cx - font.method_1727(text) / 2), y + 6, GuiSwitch.WHITE);
             double pace = !notes.isEmpty() ? 90.0 : speed > 1 ? 150.0 : 260.0;
             for (int i = 0; i < 4; i++) {
                 int bar = 3 + (int) Math.round(Math.abs(Math.sin(ms / pace + i * 1.3)) * 5);
@@ -531,39 +532,10 @@ final class Island {
         return new int[] { 200, top };
     }
 
-    private static final long LINE = 5000;
-
-    /** Kalimat ala lirik: bergantian antara suasana sekitar dan jam. */
-    private static String[] lyric(class_310 mc, long ms, long t, String clock, String day, boolean walking) {
+    /** Teks diam: jam dan tempat. */
+    private static String label(class_310 mc, String clock, String day) {
         String name = mc.field_1724 == null ? null : GuiSwitch.biomeName(mc, mc.field_1724);
-        String line;
-        if (name == null || ms / LINE % 2 == 1) line = "IT IS " + clock + " ON " + day;
-        else if (mc.field_1687.method_8419()) line = "RAIN FALLS ON THE " + name;
-        else if (walking) line = "WALKING THROUGH THE " + name;
-        else if (t >= 18500 || t < 5500) line = "THE " + name + " IS SLEEPING";
-        else if (t < 9000) line = "THE " + name + " IS WAKING UP";
-        else line = "THE " + name + " IS QUIET";
-        return line.toUpperCase(Locale.ROOT).split(" ");
-    }
-
-    private static int lineWidth(class_327 font, String[] words) {
-        int w = 0;
-        for (String word : words) w += font.method_1727(word) + 5;
-        return w - 5;
-    }
-
-    /** Kata yang sedang "dinyanyikan" diberi kotak; yang belum tampil redup. */
-    private static void karaoke(class_332 ctx, class_327 font, String[] words, long ms, int cx, int left, int y, int room) {
-        int total = lineWidth(font, words);
-        int x = Math.max(left, cx - total / 2 - 1);
-        int now = (int) Math.min(words.length - 1, ms % LINE * words.length / (LINE * 4 / 5));
-        for (int i = 0; i < words.length; i++) {
-            int w = font.method_1727(words[i]);
-            if (x + w > left + room + 2) break; // pulau masih melebar
-            if (i == now) Ui.round(ctx, x - 2, y - 3, w + 4, 14, 4, 0xFF4A4A55);
-            GuiSwitch.draw(ctx, font, words[i], x, y, i <= now ? GuiSwitch.WHITE : 0xFF8B8D9A);
-            x += w + 5;
-        }
+        return clock + "  " + (name == null ? day : name).toUpperCase(Locale.ROOT);
     }
 
     /** Gambar bulat kecil: matahari di bukit atau bulan di atas kota. */
