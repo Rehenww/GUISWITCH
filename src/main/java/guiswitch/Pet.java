@@ -74,7 +74,7 @@ final class Pet {
             new Box(WING_L, deep, 2.5f, 0.2f, -2, 8, 1, 1.5f), new Box(WING_R, deep, -8, 0.2f, -2, -2.5f, 1, 1.5f) };
     }
 
-    private static final class Face {
+    static final class Face {
         final float[] v = new float[12];
         int color;
         double far;
@@ -154,14 +154,18 @@ final class Pet {
             for (Box b : MODELS[kind]) cube(faces, b, flap, wag, unit, ox, oy, oz, sin, cos);
             faces.sort((a, b) -> Double.compare(b.far, a.far));
             class_4588 out = Compat.buffer(consumers, Compat.quads());
-            for (Face f : faces) {
-                for (int i = 0; i < 4; i++) {
-                    out.method_56824(entry, f.v[i * 3], f.v[i * 3 + 1], f.v[i * 3 + 2]).method_39415(f.color);
-                }
-            }
+            emit(out, entry, faces);
         } catch (Throwable t) {
             broken = true;
             System.err.println("[GuiSwitch] Pet disabled after an error: " + t);
+        }
+    }
+
+    static void emit(class_4588 out, class_4587.class_4665 entry, List<Face> faces) {
+        for (Face f : faces) {
+            for (int i = 0; i < 4; i++) {
+                out.method_56824(entry, f.v[i * 3], f.v[i * 3 + 1], f.v[i * 3 + 2]).method_39415(f.color);
+            }
         }
     }
 
@@ -177,7 +181,6 @@ final class Pet {
     private static void cube(List<Face> faces, Box box, float flap, float wag, float unit,
             double ox, double oy, double oz, double sin, double cos) {
         double[][] c = new double[8][3];
-        double mx = 0, my = 0, mz = 0;
         for (int i = 0; i < 8; i++) {
             double x = box.b[(i & 1) == 0 ? 0 : 3], y = box.b[(i & 2) == 0 ? 1 : 4], z = box.b[(i & 4) == 0 ? 2 : 5];
             if (box.part == WING_L || box.part == WING_R) { // berputar di pangkal sayap
@@ -196,9 +199,17 @@ final class Pet {
             c[i][0] = ox + x * cos - z * sin;
             c[i][1] = oy + y;
             c[i][2] = oz + x * sin + z * cos;
-            mx += c[i][0] / 8;
-            my += c[i][1] / 8;
-            mz += c[i][2] / 8;
+        }
+        faces(faces, c, box.color);
+    }
+
+    /** Sisi balok dari delapan sudut relatif kamera (bit 0 = x, 1 = y, 2 = z). */
+    static void faces(List<Face> faces, double[][] c, int color) {
+        double mx = 0, my = 0, mz = 0;
+        for (double[] p : c) {
+            mx += p[0] / 8;
+            my += p[1] / 8;
+            mz += p[2] / 8;
         }
         for (int s = 0; s < 6; s++) {
             int[] q = SIDES[s];
@@ -217,8 +228,8 @@ final class Pet {
                 f.v[i * 3 + 2] = (float) c[q[i]][2];
             }
             float k = SHADE[s];
-            f.color = 0xFF000000 | Math.round((box.color >> 16 & 255) * k) << 16 | Math.round((box.color >> 8 & 255) * k) << 8
-                    | Math.round((box.color & 255) * k);
+            f.color = 0xFF000000 | Math.round((color >> 16 & 255) * k) << 16 | Math.round((color >> 8 & 255) * k) << 8
+                    | Math.round((color & 255) * k);
             f.far = cx * cx + cy * cy + cz * cz;
             faces.add(f);
         }

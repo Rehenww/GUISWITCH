@@ -5,6 +5,8 @@
 - Item card above the hotbar with durability and enchantments
 - New Dynamic Island look with animated bars
 - Flying pets: cat, dog, bird
+- Island: black pill with a picture badge and lyric-style word highlight
+- 3D cosmetics on your player (third person): hats and wings
 
 ## 1.5.1
 - Settings search in the Control Center.

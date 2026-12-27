@@ -61,6 +61,7 @@ public final class Compat {
                 World.drawClouds(consumers, entry, camera, color);
                 mod.waypoints.beam(consumers, entry, camera);
                 Pet.draw(consumers, entry, camera);
+                Cosmetics.draw(consumers, entry, camera);
             });
         } catch (Throwable t) {
             System.err.println("[GuiSwitch] Cirrus clouds and waypoint beam are not available: " + t);

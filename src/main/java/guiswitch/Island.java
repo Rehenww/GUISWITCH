@@ -390,18 +390,15 @@ final class Island {
         int type = islandType();
         boolean capsule = type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
         boolean compact = !capsule && mod.on("island.compact") && notes.isEmpty() && ms - activeAt > 4000;
-        String place = day;
-        if (capsule) {
-            String name = mc.field_1724 == null ? null : GuiSwitch.biomeName(mc, mc.field_1724);
-            place = clock + "  " + (name == null ? day : name);
-        }
-        float wantW = compact ? font.method_1727(clock) + 26 : Math.max(200, font.method_1727(clock + day) + 90), wantH = 16;
-        if (capsule) wantW = Math.max(110, font.method_1727(place) + 44);
+        int top = capsule ? 20 : 16;
+        String[] words = capsule ? lyric(mc, ms, t, clock, day, speed > 1) : null;
+        float wantW = compact ? font.method_1727(clock) + 26 : Math.max(200, font.method_1727(clock + day) + 90), wantH = top;
+        if (capsule) wantW = Math.max(120, lineWidth(font, words) + 52);
         if (!notes.isEmpty()) {
             Note n = notes.get(0);
             wantW = Math.max(wantW, Math.max(font.method_1727(n.text), font.method_1727(n.sub)) + 46);
             for (int i = 1; i < notes.size(); i++) wantW = Math.max(wantW, font.method_1727(notes.get(i).text) + 40);
-            wantH = 16 + 26 + (notes.size() - 1) * 11;
+            wantH = top + 26 + (notes.size() - 1) * 11;
         }
         if (!notes.isEmpty()) wantH += 3; // ruang bar waktu
         if (lively) { // pegas: sedikit membal lalu diam, dihitung dalam langkah kecil
@@ -445,26 +442,21 @@ final class Island {
         }
         int alpha = Math.max(20, Math.min(100, mod.number("island.opacity", 75))) * 255 / 100;
         float opacity = alpha / 255f;
-        if (type == GuiSwitch.NEO) {
-            GuiSwitch.panel(ctx, type, left, y, w, h, capRound, opacity * 1.25f > 1 ? 1 : opacity * 1.25f);
-        } else if (capsule) {
-            Ui.round(ctx, left, y, w, h, capRound, Math.min(255, alpha + 45) << 24 | 0x07090E);
-            Ui.ring(ctx, left, y, w, h, capRound, 0x38FFFFFF);
+        if (capsule) { // pil hitam pekat
+            Ui.round(ctx, left, y, w, h, capRound, Math.min(255, alpha + 55) << 24 | 0x0A0A0E);
         } else {
             GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity);
         }
 
         if (capsule) {
-            // lencana matahari/bulan, jam dan tempat, lalu batang ekualiser yang bergerak
-            Ui.round(ctx, left + 3, y + 2, 12, 12, 6, Ui.alpha(night ? 0xFF9DB7FF : 0xFFFFC857, 0.3f));
-            Ui.round(ctx, left + 6, y + 5, 6, 6, 3, night ? 0xFF9DB7FF : 0xFFFFC857);
-            String title = font.method_1727(place) > w - 38 ? clock : place;
-            GuiSwitch.draw(ctx, font, title, left + 19, y + 4, GuiSwitch.WHITE);
-            int tone = notes.isEmpty() ? GuiSwitch.instance.accent() : notes.get(0).color;
-            double pace = !notes.isEmpty() ? 90.0 : speed > 1 ? 150.0 : 320.0;
+            badge(ctx, left + 2, y + 2, night);
+            karaoke(ctx, font, words, ms, cx, left + 21, y + 6, w - 40);
+            double pace = !notes.isEmpty() ? 90.0 : speed > 1 ? 150.0 : 260.0;
             for (int i = 0; i < 4; i++) {
-                int bar = 2 + (int) Math.round(Math.abs(Math.sin(ms / pace + i * 1.3)) * (notes.isEmpty() && speed <= 1 ? 3 : 7));
-                ctx.method_25294(left + w - 19 + i * 3, y + 8 - (bar + 1) / 2, left + w - 17 + i * 3, y + 8 + bar / 2, tone);
+                int bar = 3 + (int) Math.round(Math.abs(Math.sin(ms / pace + i * 1.3)) * 5);
+                int bx = left + w - 17 + i * 3;
+                Ui.round(ctx, bx, y + 10 - (bar + 1) / 2, 2, bar, 1,
+                        notes.isEmpty() ? 0xFFFFFFFF : notes.get(0).color);
             }
         } else {
         // baris jam: titik matahari atau bulan, jam, hari, FPS
@@ -484,7 +476,7 @@ final class Island {
 
         }
 
-        float target = 17;
+        float target = top + 1;
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
             n.y = lively ? Ui.approach(n.y, target, dt, rate) : target;
@@ -536,7 +528,54 @@ final class Island {
         area[2] = cx + Math.round(w * scale / 2);
         area[3] = y + Math.max(14, Math.round(h * scale));
         areaAt = ms;
-        return new int[] { 200, 16 };
+        return new int[] { 200, top };
+    }
+
+    private static final long LINE = 5000;
+
+    /** Kalimat ala lirik: bergantian antara suasana sekitar dan jam. */
+    private static String[] lyric(class_310 mc, long ms, long t, String clock, String day, boolean walking) {
+        String name = mc.field_1724 == null ? null : GuiSwitch.biomeName(mc, mc.field_1724);
+        String line;
+        if (name == null || ms / LINE % 2 == 1) line = "IT IS " + clock + " ON " + day;
+        else if (mc.field_1687.method_8419()) line = "RAIN FALLS ON THE " + name;
+        else if (walking) line = "WALKING THROUGH THE " + name;
+        else if (t >= 18500 || t < 5500) line = "THE " + name + " IS SLEEPING";
+        else if (t < 9000) line = "THE " + name + " IS WAKING UP";
+        else line = "THE " + name + " IS QUIET";
+        return line.toUpperCase(Locale.ROOT).split(" ");
+    }
+
+    private static int lineWidth(class_327 font, String[] words) {
+        int w = 0;
+        for (String word : words) w += font.method_1727(word) + 5;
+        return w - 5;
+    }
+
+    /** Kata yang sedang "dinyanyikan" diberi kotak; yang belum tampil redup. */
+    private static void karaoke(class_332 ctx, class_327 font, String[] words, long ms, int cx, int left, int y, int room) {
+        int total = lineWidth(font, words);
+        int x = Math.max(left, cx - total / 2 - 1);
+        int now = (int) Math.min(words.length - 1, ms % LINE * words.length / (LINE * 4 / 5));
+        for (int i = 0; i < words.length; i++) {
+            int w = font.method_1727(words[i]);
+            if (x + w > left + room + 2) break; // pulau masih melebar
+            if (i == now) Ui.round(ctx, x - 2, y - 3, w + 4, 14, 4, 0xFF4A4A55);
+            GuiSwitch.draw(ctx, font, words[i], x, y, i <= now ? GuiSwitch.WHITE : 0xFF8B8D9A);
+            x += w + 5;
+        }
+    }
+
+    /** Gambar bulat kecil: matahari di bukit atau bulan di atas kota. */
+    private static void badge(class_332 ctx, int x, int y, boolean night) {
+        Ui.round(ctx, x, y, 16, 16, 8, night ? 0xFF4A3A7A : 0xFF6DB4F2);
+        Ui.round(ctx, x + 8, y + 3, 5, 5, 2, night ? 0xFFFFE2A8 : 0xFFFFD34D);
+        int ground = night ? 0xFF1F1838 : 0xFF4E9A43;
+        ctx.method_25294(x + 2, y + 10, x + 5, y + 14, ground);
+        ctx.method_25294(x + 5, y + 8, x + 8, y + 15, ground);
+        ctx.method_25294(x + 8, y + 11, x + 11, y + 15, ground);
+        ctx.method_25294(x + 11, y + 9, x + 14, y + 13, ground);
+        if (night) ctx.method_25294(x + 6, y + 10, x + 7, y + 11, 0xFFFFD34D);
     }
 
     /** Jenis pulau: mengikuti jenis HUD, kecuali dipilih sendiri. */

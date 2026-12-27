@@ -84,6 +84,7 @@ public class GuiSwitch implements ClientModInitializer {
                 World.refresh(this, client);
                 waypoints.tick(client);
                 Session.tick(client);
+                Cosmetics.tick(client);
             }
             while (toggle.method_1436()) {
                 visible = !visible;
