@@ -35,19 +35,48 @@ final class Cosmetics {
             b(0xC2453C, -4.4f, 8.5f, -4.4f, 4.4f, 9.6f, 4.4f) } };
 
     /** Sayap kiri (x positif); kanan adalah cerminnya. Engselnya di x = 1, z = -2.4. */
-    private static final float[][][] WING = { {},
-        { b(0xFFFFFF, 1, -4, -3, 8, -1, -2.4f), b(0xF4F7FF, 6, -2, -3, 14, 1.5f, -2.4f),
-          b(0xFFFFFF, 11, 0, -3, 17, 3.5f, -2.4f), b(0xE3EAF8, 4, -7, -2.9f, 9, -4, -2.5f),
-          b(0xE3EAF8, 8, -6, -2.9f, 12, -2, -2.5f), b(0xD5DEF0, 12, -4.5f, -2.9f, 15, 0, -2.5f),
-          b(0xD5DEF0, 3, -10, -2.9f, 6, -7, -2.5f) },
-        { b(0x3A1B22, 1, -3, -3, 7, -2, -2.4f), b(0x3A1B22, 6, -2, -3, 11, -1, -2.4f),
-          b(0x3A1B22, 10, -1, -3, 16, 1, -2.4f), b(0xA02638, 2, -8, -2.8f, 6, -3, -2.6f),
-          b(0xA02638, 6, -6, -2.8f, 10, -2, -2.6f), b(0xA02638, 10, -5, -2.8f, 13, -1, -2.6f),
-          b(0x3A1B22, 15, -6, -3, 16, -1, -2.4f), b(0x3A1B22, 9, -9, -3, 10, -1, -2.4f) },
-        { b(0x2B2140, 1, -5, -3, 3, -3, -2.4f), b(0xFF8A3D, 2, -3, -2.9f, 9, 3, -2.5f),
-          b(0xFFB04A, 7, -1, -2.9f, 13, 6, -2.5f), b(0x2B2140, 12, 4, -3, 14, 7, -2.4f),
-          b(0xFFFFFF, 10, 3, -3.1f, 11.5f, 4.5f, -2.3f), b(0x8E5BE8, 2, -10, -2.9f, 8, -5, -2.5f),
-          b(0xB88BFF, 4, -12, -2.9f, 9, -9, -2.5f) } };
+    private static final float[][][] WING = { {}, angel(), demon(), butterfly() };
+
+    /** Satu bilah tegak selebar 2 piksel; bilah berderet membentuk siluet sayap. */
+    private static void strip(List<float[]> out, int color, int i, float low, float high) {
+        out.add(b(color, 1 + i * 2, low, -3, 3 + i * 2, high, -2.4f));
+    }
+
+    private static float[][] angel() {
+        float[] top = { -1, 1, 2.5f, 3.5f, 4.5f, 5, 5, 4 }, bottom = { -6, -8.5f, -9.5f, -9, -7.5f, -5.5f, -3, 0 };
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            float middle = (top[i] + bottom[i]) / 2;
+            strip(out, 0xFFFFFF, i, middle, top[i]);
+            strip(out, i % 2 == 0 ? 0xE6ECF8 : 0xD6DEF0, i, bottom[i], middle);
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static float[][] demon() {
+        float[] top = { -1, 1, 3, 4, 5, 4, 3, 2 }, bottom = { -6, -9, -6, -10, -6, -9, -4, -6 };
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < 8; i++) {
+            strip(out, 0x3A1B22, i, top[i] - 1.4f, top[i]);
+            strip(out, i % 2 == 0 ? 0x8E2233 : 0xA82A3D, i, bottom[i], top[i] - 1.4f);
+        }
+        return out.toArray(new float[0][]);
+    }
+
+    private static float[][] butterfly() {
+        float[] top = { 0, 3, 5, 6.5f, 7, 6.5f, 4 }, upper = { -3, -3, -3, -3, -2.5f, -1.5f, 0 },
+                bottom = { -6, -9, -10.5f, -10.5f, -9, -7, -5 };
+        List<float[]> out = new ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            strip(out, 0x2B2140, i, top[i] - 1, top[i]);
+            strip(out, i == 4 ? 0xFFE6B0 : i % 2 == 0 ? 0xFF8A3D : 0xFFA247, i, upper[i], top[i] - 1);
+            if (i < 6) {
+                strip(out, i % 2 == 0 ? 0x8E5BE8 : 0xA374F5, i, bottom[i] + 1, upper[i]);
+                strip(out, 0x2B2140, i, bottom[i], bottom[i] + 1);
+            }
+        }
+        return out.toArray(new float[0][]);
+    }
 
     private static boolean broken;
     private static Object world;
