@@ -450,7 +450,9 @@ public class Menu extends BaseScreen {
                 () -> mod.set("hud.bg", (bg + 1) % GuiSwitch.BACKGROUNDS.length));
         slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), cx + half + 6, y + 197, half,
                 v -> mod.put("hud.alpha", v));
-        button("Layout editor: move, resize, color", cx, y + 222, cw, Theme.accent(), this::editor);
+        button("Layout editor", cx, y + 222, half, Theme.accent(), this::editor);
+        button("Opacity per HUD", cx + half + 6, y + 222, half, Theme.accent(),
+                () -> class_310.method_1551().method_1507(new OpacityScreen(mod)));
     }
 
     private void skyPage(int cx, int cw, int y) {
@@ -505,7 +507,7 @@ public class Menu extends BaseScreen {
             { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
             { "Cosmetics: hat and wings", EXTRAS, null, "topi sayap kosmetik crown headphones" },
             { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
-            { "HUD opacity", HUD, null }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
             { "Theme presets and saved themes", THEMES, null, "export import" }, { "Accent and menu color", COLORS, null, "rgb" },

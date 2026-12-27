@@ -441,11 +441,11 @@ final class Island {
                     Ui.alpha(notes.get(0).color, 0.9f * (1 - fresh / 0.7f)));
         }
         int alpha = Math.max(20, Math.min(100, mod.number("island.opacity", 75))) * 255 / 100;
-        float opacity = alpha / 255f;
+        float opacity = alpha / 255f, own = GuiSwitch.fade(); // transparansi elemen "island"
         if (capsule) { // pil hitam pekat
-            Ui.round(ctx, left, y, w, h, capRound, GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, 1));
+            Ui.round(ctx, left, y, w, h, capRound, GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, own));
         } else {
-            GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity);
+            GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), (type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity) * own);
         }
 
         if (capsule) {

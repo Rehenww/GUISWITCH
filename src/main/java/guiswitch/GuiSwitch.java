@@ -1037,6 +1037,10 @@ public class GuiSwitch implements ClientModInitializer {
         }
     }
 
+    static float fade() {
+        return fade;
+    }
+
     static void box(class_332 ctx, int x, int y, int w, int h, int r, float a) {
         panel(ctx, type(), x, y, w, h, r, a * fade);
     }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.5
+- New screen: opacity of each HUD element, one by one (HUD page)
+- Island now follows its own element opacity
+
 ## 1.5.4
 - HUD background: default, see-through or solid, for every HUD box
 - New clouds: Puffy and Hearts

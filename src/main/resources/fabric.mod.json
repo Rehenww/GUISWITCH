@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "guiswitch",
-  "version": "1.5.4+1.21.1",
+  "version": "1.5.5+1.21.1",
   "name": "GuiSwitch",
   "description": "HUD, Dynamic Island, Control Center, crosshair, profiles and smooth animations.",
   "authors": [
