@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.5.6
+- Island shape: Floating or Notch (attached to the top edge)
+
 ## 1.5.5
 - New screen: opacity of each HUD element, one by one (HUD page)
 - Island now follows its own element opacity

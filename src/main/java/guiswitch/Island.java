@@ -388,7 +388,8 @@ final class Island {
 
         if (!notes.isEmpty()) activeAt = ms;
         int type = islandType();
-        boolean capsule = type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
+        boolean notch = mod.number("island.shape", 0) == 1; // menempel di tepi atas
+        boolean capsule = notch || type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
         boolean compact = !capsule && mod.on("island.compact") && notes.isEmpty() && ms - activeAt > 4000;
         int top = capsule ? 20 : 16;
         String label = capsule ? label(mc, clock, day) : null;
@@ -442,7 +443,10 @@ final class Island {
         }
         int alpha = Math.max(20, Math.min(100, mod.number("island.opacity", 75))) * 255 / 100;
         float opacity = alpha / 255f, own = GuiSwitch.fade(); // transparansi elemen "island"
-        if (capsule) { // pil hitam pekat
+        if (notch && y <= 14) {
+            notch(ctx, left, y, w, h, capRound, (int) Math.ceil(y / scale) + 1,
+                    GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, own));
+        } else if (capsule) { // pil hitam pekat
             Ui.round(ctx, left, y, w, h, capRound, GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, own));
         } else {
             GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), (type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity) * own);
@@ -530,6 +534,18 @@ final class Island {
         area[3] = y + Math.max(14, Math.round(h * scale));
         areaAt = ms;
         return new int[] { 200, top };
+    }
+
+    /** Poni: sisi atas rata menempel di layar, dengan bahu melengkung di kiri dan kanan. */
+    private static void notch(class_332 ctx, int left, int y, int w, int h, int round, int up, int color) {
+        int top = y - up;
+        Ui.round(ctx, left, top - round, w, up + h + round, round, color); // lengkung atas ada di luar layar
+        for (int i = 0; i < 6; i++) {
+            int flare = (6 - i) * (6 - i) / 6;
+            if (flare == 0) break;
+            ctx.method_25294(left - flare, top + i, left, top + i + 1, color);
+            ctx.method_25294(left + w, top + i, left + w + flare, top + i + 1, color);
+        }
     }
 
     /** Teks diam: jam dan tempat. */

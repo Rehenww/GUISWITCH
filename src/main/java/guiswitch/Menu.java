@@ -509,6 +509,7 @@ public class Menu extends BaseScreen {
             { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
             { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
+            { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
             { "Theme presets and saved themes", THEMES, null, "export import" }, { "Accent and menu color", COLORS, null, "rgb" },
             { "HUD text color", COLORS, null }, { "HUD corners and menu corners", COLORS, null, "round shape" },
@@ -979,7 +980,9 @@ public class Menu extends BaseScreen {
         for (int i = 0; i < Island.TYPES.length; i++) {
             toggle(Island.TYPE_NAMES[i], "note." + Island.TYPES[i], i % 2 == 0 ? cx : right, y + (4 + i / 2) * step, w);
         }
-        button("Test notifications in game", cx, y + 9 * step, cw, Theme.accent(), () -> {
+        int shape = mod.number("island.shape", 0) == 1 ? 1 : 0;
+        cycle("Shape", shape == 1 ? "Notch" : "Floating", cx, y + 9 * step, w, () -> mod.set("island.shape", 1 - shape));
+        button("Test notifications", right, y + 9 * step, w, Theme.accent(), () -> {
             mod.testIsland();
             method_25419();
         });
