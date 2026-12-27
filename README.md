@@ -1,38 +1,43 @@
-# GuiSwitch 1.5.1 (Minecraft 1.21.1, Fabric) - by Renewww
+# GuiSwitch
+
+A client-side Fabric HUD mod by **Renewww**. Built for Minecraft **1.21.11** and **1.21.1**.
 
 ## Install
-Put `GuiSwitch-1.5.1+1.21.1.jar` in `mods`, remove the older GuiSwitch jar. Needs Fabric API.
+1. Install Fabric Loader and Fabric API.
+2. Put the GuiSwitch jar that matches your Minecraft version into `mods`.
+3. Remove any older GuiSwitch jar.
 
-## Keys (changeable in Options > Controls)
-M = Control Center, ] = Quick Menu, Right Shift = show/hide HUD, N = random block placing.
+## Keys (change them in Options > Controls)
+| Key | Action |
+| --- | --- |
+| M | Control Center |
+| ] | Quick Menu |
+| K | Cinematic Mode |
+| I | Expand the Island |
+| Right Shift | Show / hide the HUD |
+| N | Random block placing (off by default) |
 
 ## Features
-- **Control Center**: Dashboard, HUD, Island, Notifications, Themes, Colors & Shape, Crosshair, Sound, Profiles,
-  Statistics, Effects, Extras, About.
-- **HUD**: 30 elements (incl. CPS and a full keyboard), 4 types (Transparent, Dynamic, Outline, Text only), presets (Full, Minimal, PvP, Survival), layout editor with per-element position, size,
-  text color and opacity.
-- **Dynamic Island**: item, achievement, health, armor, tool, biome, dimension, effect, death and XP level.
-- **Notification Center**: last 100 notifications of this game session, filter, clear all.
-- **Themes**: 17 presets plus Custom RGB; 20 HUD text colors; corner roundness; HUD background opacity; 4 save slots; export/import.
-- **Crosshair Studio**: 6 shapes, size, thickness, gap, dot, outline, RGB, dynamic, 4 presets.
-- **Sounds**: click, hover (Quick Menu), open/close, notification, volume. Resource packs can replace `guiswitch:ui.*`.
-- **Profiles**: new, load, overwrite, rename, delete.
-- **Statistics**: read from the last saved singleplayer world.
+- **35 HUD elements**: FPS, coordinates, armor, held items, item cooldowns, compass, keystrokes, CPS, keyboard,
+  effects, block info, ping, memory, info cards and more.
+- **Layout editor**: drag with mouse or finger, snap to grid or to other elements, resize from the corner,
+  opacity slider, color, corner roundness, 1-pixel nudge, undo, reset.
+- **Item Cooldown HUD**: icon, fill level and seconds left for every item on cooldown.
+- **Cinematic Mode**: the HUD leaves the screen smoothly, with optional black bars and hidden hand.
+- **Dynamic Island** with notifications (floating or notch shape).
+- **Themes**, custom colors, 5 HUD styles, profiles.
+- **Waypoints** with compass marks, on-screen markers and light beam.
+- **Crosshair Studio**, damage indicator, world scanner.
+- **Sky themes, clouds, pets and 3D cosmetics** (only you can see them).
 
-- **World Scanner**: counts and nearest hostile mobs, animals, villagers, items; block light and nearby lava; HUD box.
-  Island alerts for approaching mobs and nearby villages (a village means 2+ villagers loaded nearby).
-- **Damage indicator**: screen edge color and effect by damage type, attacker direction, numbers, damage you deal and mob HP.
+## Good to know
+- Client side only. Pets, hats, wings and sky changes are not visible to other players.
+- Check the rules of a server before using information features such as the world scanner.
+- Settings are saved in `config/guiswitch-hud.properties` (with a backup) and `config/guiswitch/`.
 
-## Files (config folder)
-`guiswitch-hud.properties` (+ `.bak`), `guiswitch/profiles/`, `guiswitch/themes/`.
+## Build
+`python3 tools/mappings.py <version>` then `gradle build -Pmc=<version>` (Gradle 9.2.1, Java 21).
+GitHub Actions builds both versions on every push.
 
-## Not included
-- Custom startup / world loading screen (world loading only shows the small glass card from before).
-- Changes to vanilla menu and inventory textures (removed in 1.4.2).
-- Media player widget: Minecraft cannot read other music apps on the phone.
-- Theme colors apply to GuiSwitch screens and HUD only.
-- No statistics on multiplayer servers. Notification history is not saved after closing the game.
-
-## Building
-The JAR was compiled with `javac` against small hand-written stubs (see `stubs/`), with intermediary names.
-`build.gradle` is provided for a normal Loom build but **has not been run**.
+## License
+All rights reserved.

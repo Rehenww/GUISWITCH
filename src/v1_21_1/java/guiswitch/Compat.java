@@ -20,6 +20,10 @@ final class Compat {
         return new class_304(id, class_3675.class_307.field_1668, code, "category.guiswitch");
     }
 
+    static float cooldown(class_746 p, class_1799 stack) {
+        return p.method_7357().method_7905(stack.method_7909(), 0f);
+    }
+
     static int slot(class_1661 inventory) { return inventory.field_7545; }
 
     static void slot(class_1661 inventory, int value) { inventory.field_7545 = value; }
@@ -50,7 +54,7 @@ final class Compat {
                 class_4587.class_4665 entry = context.matrixStack().method_23760();
                 class_243 camera = context.camera().method_19326();
                 World.drawClouds(consumers, entry, camera, context.world().method_23785(1f));
-                mod.waypoints.beam(consumers, entry, camera);
+                if (!Cinema.active()) mod.waypoints.beam(consumers, entry, camera);
                 Pet.draw(consumers, entry, camera);
                 Cosmetics.draw(consumers, entry, camera);
             });

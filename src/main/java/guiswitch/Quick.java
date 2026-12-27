@@ -9,6 +9,7 @@ public class Quick extends BaseScreen {
     private long closingAt;
     private final int[][] boxes = new int[8][];
     private int hovered = -1;
+    private int[] middle;
 
     Quick(GuiSwitch mod) {
         super(class_2561.method_43470("GuiSwitch Quick Menu"));
@@ -46,8 +47,10 @@ public class Quick extends BaseScreen {
             ctx.method_25294(0, 0, sw, sh, Ui.alpha(0x70000000, a));
             int cx = sw / 2, cy = sh / 2;
             int rx = Math.min(130, sw / 2 - 58), ry = Math.min(82, sh / 2 - 18);
+            middle = new int[] { cx - 36, cy - 14, 72, 28 };
             Ui.surface(ctx, cx - 36, cy - 14, 72, 28, 9, a);
-            Ui.text(ctx, font, "Quick", cx - font.method_1727("Quick") / 2f, cy - 4, 1, Ui.alpha(Theme.accent(), a));
+            if (inside(middle, mouseX, mouseY)) Ui.smooth(ctx, cx - 36, cy - 14, 72, 28, 9, Ui.alpha(Theme.accent(), 0.4f * a));
+            Ui.text(ctx, font, "Cinema", cx - font.method_1727("Cinema") / 2f, cy - 4, 1, Ui.alpha(Theme.accent(), a));
             for (int i = 0; i < 8; i++) {
                 double angle = i * Math.PI / 4 - Math.PI / 2;
                 int w = Math.max(80, font.method_1727(labels[i]) + 14), h = 22;
@@ -73,6 +76,12 @@ public class Quick extends BaseScreen {
     @Override
     protected boolean click(double x, double y, int button) {
         if (closingAt != 0) return true;
+        if (inside(middle, x, y)) {
+            mod.save();
+            class_310.method_1551().method_1507(null);
+            Cinema.toggle();
+            return true;
+        }
         for (int i = 0; i < 8; i++) {
             if (!inside(boxes[i], x, y)) continue;
             Sounds.play("click");

@@ -15,7 +15,8 @@
     "FogMixin",
     "CloudMixin",
     "DropMixin",
-    "ChatMixin"
+    "ChatMixin",
+    "HandMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -15,11 +15,11 @@ public class GuiSwitch implements ClientModInitializer {
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
             "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
-            "info", "perf", "stats" };
+            "info", "perf", "stats", "cooldown" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
             "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint",
-            "Info card", "FPS card", "Session card" };
+            "Info card", "FPS card", "Session card", "Cooldowns" };
     static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only", "Neo" };
     static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4, NEO = 5;
 
@@ -31,9 +31,9 @@ public class GuiSwitch implements ClientModInitializer {
             "Lime", "Mint", "Teal", "Sky", "Indigo", "Magenta", "Lavender", "Coral", "Gold", "Silver", "Crimson" };
     static final String[] LAYOUTS = { "Full", "Minimal", "PvP", "Survival" };
     private static final String[][] LAYOUT_KEYS = { null,
-            { "fps", "coords", "compass", "island", "armor", "itemname" },
-            { "fps", "ping", "armor", "keys", "cps", "effects", "health", "island", "mainhand", "count" },
-            { "coords", "compass", "biome", "time", "day", "armor", "hunger", "target", "island", "itemname", "scanner", "waypoint" } };
+            { "fps", "coords", "compass", "island", "armor", "itemname", "cooldown" },
+            { "fps", "ping", "armor", "keys", "cps", "effects", "health", "island", "mainhand", "count", "cooldown" },
+            { "coords", "compass", "biome", "time", "day", "armor", "hunger", "target", "island", "itemname", "scanner", "waypoint", "cooldown" } };
     private static int tint;
     private static float fade = 1;
 
@@ -42,6 +42,7 @@ public class GuiSwitch implements ClientModInitializer {
     static boolean previewName;
 
     final Island island = new Island();
+    final Cooldowns cooldowns = new Cooldowns();
     private final String[] seen = new String[KEYS.length];
     private final long[] changedAt = new long[KEYS.length];
     private final boolean[] appeared = new boolean[KEYS.length];
@@ -76,6 +77,7 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 edit = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.open", 77));
         class_304 random = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.random", 78));
         class_304 expand = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.island", 73));
+        class_304 cinema = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.cinema", 75));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
                 island.tick(client);
@@ -85,6 +87,11 @@ public class GuiSwitch implements ClientModInitializer {
                 waypoints.tick(client);
                 Session.tick(client);
                 Cosmetics.tick(client);
+                cooldowns.tick(client);
+                if (client.field_1724 == null) Cinema.reset();
+            }
+            while (cinema.method_1436()) {
+                if (client.field_1724 != null) Cinema.toggle();
             }
             while (toggle.method_1436()) {
                 visible = !visible;
@@ -121,10 +128,14 @@ public class GuiSwitch implements ClientModInitializer {
                 if (mc.field_1724 == null || mc.field_1687 == null || hudHidden(mc)
                         || mc.field_1755 instanceof Editor || mc.field_1755 instanceof Menu
                         || mc.field_1755 instanceof Quick) return;
+                Cinema.advance();
+                if (Cinema.amount() >= 1) return;
                 Ui.batch(ctx, () -> {
                     frame(ctx, mc);
-                    waypoints.markers(ctx, mc);
-                    damage.draw(ctx, mc);
+                    if (Cinema.amount() <= 0) {
+                        waypoints.markers(ctx, mc);
+                        damage.draw(ctx, mc);
+                    }
                     reveal(ctx, mc);
                 });
             } catch (Throwable t) {
@@ -170,9 +181,24 @@ public class GuiSwitch implements ClientModInitializer {
             int off = Math.round((1 - e) * (p[0] < sw / 2 ? -90 : 90) * amp());
             if (key.equals("itemname") || key.equals("target") || key.equals("island") || key.equals("compass")) off = 0;
             float scale = on("anim.popup") ? bounce(i, key, mc, now) : 1;
+            float cine = Cinema.amount();
+            if (cine > 0) {
+                Compat.push(ctx);
+                leave(ctx, key, p, sizes[i], sw, sh, cine);
+            }
             int[] size = styled(key, ctx, mc, p[0] + off, p[1], scale, i);
+            if (cine > 0) Compat.pop(ctx);
             if (size != null) sizes[i] = size;
         }
+    }
+
+    /** Geser elemen keluar layar menuju tepi terdekat (Cinematic Mode). */
+    private static void leave(class_332 ctx, String key, int[] p, int[] size, int sw, int sh, float e) {
+        int w = size == null ? 120 : size[0] * 2, h = size == null ? 40 : size[1] * 2;
+        boolean middle = key.equals("island") || key.equals("compass") || key.equals("itemname")
+                || key.equals("target") || key.equals("cooldown");
+        if (middle) Compat.translate(ctx, 0, (p[1] < sh / 2 ? -(p[1] + h + 24) : sh - p[1] + 8) * e);
+        else Compat.translate(ctx, (p[0] < sw / 2 ? -(p[0] + w + 8) : sw - p[0] + 8) * e, 0);
     }
 
     float elementScale(String key) {
@@ -430,6 +456,21 @@ public class GuiSwitch implements ClientModInitializer {
         save();
     }
 
+    java.util.Properties snapshot() {
+        return (java.util.Properties) cfg.clone();
+    }
+
+    void restore(java.util.Properties old) {
+        cfg.clear();
+        cfg.putAll(old);
+    }
+
+    /** Kembalikan satu elemen ke posisi dan gaya bawaan. */
+    void reset(String key) {
+        for (String end : new String[] { ".x", ".y", ".s", ".c", ".a", ".r" }) cfg.remove(key + end);
+        if (key.equals("island")) cfg.remove("island.size");
+    }
+
     void testIsland() {
         island.test();
     }
@@ -555,6 +596,7 @@ public class GuiSwitch implements ClientModInitializer {
             case "xp": dx = sw * 80 / 100; dy = sh * 54 / 100; break;
             case "ping": dx = sw * 80 / 100; dy = sh * 60 / 100; break;
             case "cps": dx = neo ? sw / 2 + 98 : sw / 2 - 30; dy = neo ? sh - 20 : sh * 66 / 100; break;
+            case "cooldown": dx = sw / 2 + 20; dy = sh / 2 - 17; break;
             case "waypoint": dx = sw * 80 / 100; dy = sh * 12 / 100; break;
             case "scanner": dx = sw * 78 / 100; dy = sh * 70 / 100; break;
             case "keyboard": dx = sw * 24 / 100; dy = sh * 52 / 100; break;
@@ -683,6 +725,8 @@ public class GuiSwitch implements ClientModInitializer {
                 return Neo.perf(ctx, font, mc, x, y);
             case "stats":
                 return Neo.stats(ctx, font, x, y);
+            case "cooldown":
+                return cooldowns.draw(ctx, font, x, y);
             case "waypoint":
                 return waypoints.draw(ctx, font, mc, x, y);
             case "scanner":

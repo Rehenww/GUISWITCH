@@ -572,6 +572,15 @@ final class Island {
         return own >= GuiSwitch.CLEAR && own <= GuiSwitch.NEO ? own : GuiSwitch.type();
     }
 
+    /** Kotak pulau yang terakhir digambar: x1, y1, x2, y2. */
+    int[] area() {
+        return area;
+    }
+
+    boolean areaFresh() {
+        return System.currentTimeMillis() - areaAt < 500;
+    }
+
     int bottom(int y) {
         return y + Math.round(height * size());
     }

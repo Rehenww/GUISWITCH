@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.8
+- New: Item Cooldown HUD (Ender Pearl, Shield, Chorus Fruit, Wind Charge and more) with seconds left
+- Layout editor rebuilt: grid, alignment guides, resize handle, opacity slider, 1-pixel nudge, center, undo, reset per element
+- New: Cinematic Mode (K key, Quick menu or Control Center): HUD slides away, black bars, hidden hand
+- Mod icon and links for Mod Menu
+
 ## 1.5.7
 - Layout editor shows the real picture of every enabled HUD element
 

@@ -27,6 +27,10 @@ public final class Compat {
         return new class_304(id, class_3675.class_307.field_1668, code, category, 0);
     }
 
+    static float cooldown(class_746 p, class_1799 stack) {
+        return p.method_7357().method_7905(stack, 0f);
+    }
+
     static int slot(class_1661 inventory) { return inventory.method_67532(); }
 
     static void slot(class_1661 inventory, int value) { inventory.method_61496(value); }
@@ -59,7 +63,7 @@ public final class Compat {
                 class_243 color = new class_243((clouds >> 16 & 255) / 255.0, (clouds >> 8 & 255) / 255.0,
                         (clouds & 255) / 255.0);
                 World.drawClouds(consumers, entry, camera, color);
-                mod.waypoints.beam(consumers, entry, camera);
+                if (!Cinema.active()) mod.waypoints.beam(consumers, entry, camera);
                 Pet.draw(consumers, entry, camera);
                 Cosmetics.draw(consumers, entry, camera);
             });

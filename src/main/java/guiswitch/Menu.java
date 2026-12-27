@@ -389,6 +389,8 @@ public class Menu extends BaseScreen {
                 toggle("Gliding block outline", "anim.block", cx, y + 3 * step, two);
                 toggle("RGB block outline", "blockrgb", right, y + 3 * step, two);
                 cycle("Animation speed", speeds[s], cx, y + 4 * step, two, () -> mod.set("speed", (s + 1) % 3));
+                toggle("Cinema: black bars", "cine.bars", cx, y + 5 * step, two);
+                toggle("Cinema: hide hand", "cine.hand", right, y + 5 * step, two);
                 slider("Intensity", mod.number("intensity", 100), 0, 200, "%", Theme.accent(), right, y + 4 * step, two,
                         v -> mod.put("intensity", v));
                 break;
@@ -507,7 +509,7 @@ public class Menu extends BaseScreen {
             { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
             { "Cosmetics: hat and wings", EXTRAS, null, "topi sayap kosmetik crown headphones" },
             { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
-            { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Cinematic mode", EFFECTS, null, "sinema hide hud" }, { "Cinema black bars", EFFECTS, "cine.bars" }, { "Cinema hide hand", EFFECTS, "cine.hand" }, { "Item cooldown HUD", HUD, "cooldown", "ender pearl shield jeda" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
@@ -903,6 +905,12 @@ public class Menu extends BaseScreen {
         text("From the last saved singleplayer world (updates on save).", cx + 4, y + 218, 1, GREY);
     }
 
+    private void cinema() {
+        mod.save();
+        class_310.method_1551().method_1507(null);
+        Cinema.toggle();
+    }
+
     private void editor() {
         class_310.method_1551().method_1507(new Editor(mod));
     }
@@ -943,6 +951,7 @@ public class Menu extends BaseScreen {
         toggle("Remove dark backgrounds", "nodark", right, top + 2 * step, two);
         button("Layout editor", cx, top + 3 * step + 4, two, Theme.accent(), this::editor);
         button("Choose a theme", right, top + 3 * step + 4, two, Theme.accent(), () -> select(3));
+        button("Cinematic mode (K)", cx, top + 5 * step + 4, two, 0xFF8FA0B8, this::cinema);
         button("Restore default layout", cx, top + 4 * step + 4, two, 0xFF8FA0B8, this::restoreLayout);
         boolean sure = resetAt != 0 && System.nanoTime() - resetAt < 3_000_000_000L;
         button(sure ? "Tap again to reset everything" : "Reset settings", right, top + 4 * step + 4, two, 0xFFFF6B6B, () -> {
