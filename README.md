@@ -14,6 +14,8 @@ A client-side Fabric HUD mod by **Renewww**. Built for Minecraft **1.21.11** and
 | ] | Quick Menu |
 | K | Cinematic Mode |
 | I | Expand the Island |
+| H | Show / hide chat |
+| U | Pin the tab list |
 | Right Shift | Show / hide the HUD |
 | N | Random block placing (off by default) |
 
@@ -24,6 +26,8 @@ A client-side Fabric HUD mod by **Renewww**. Built for Minecraft **1.21.11** and
   opacity slider, color, corner roundness, 1-pixel nudge, undo, reset.
 - **Item Cooldown HUD**: icon, fill level and seconds left for every item on cooldown.
 - **Cinematic Mode**: the HUD leaves the screen smoothly, with optional black bars and hidden hand.
+- **Auto preset**: HUD changes with combat, dimension, world or server, weather and time.
+- **Chat and tab list**: hide, fade, auto-hide and move.
 - **Dynamic Island** with notifications (floating or notch shape).
 - **Themes**, custom colors, 5 HUD styles, profiles.
 - **Waypoints** with compass marks, on-screen markers and light beam.

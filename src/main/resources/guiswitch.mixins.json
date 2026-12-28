@@ -16,7 +16,10 @@
     "CloudMixin",
     "DropMixin",
     "ChatMixin",
-    "HandMixin"
+    "HandMixin",
+    "ChatHudMixin",
+    "TabMixin",
+    "FadeMixin"
   ],
   "injectors": {
     "defaultRequire": 0

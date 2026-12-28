@@ -160,6 +160,12 @@ final class Waypoints {
     }
 
     /** Kunci daftar: nama dunia tunggal atau alamat server. */
+    /** Nama unik dunia atau server yang sedang dimainkan. */
+    String world(class_310 mc) {
+        refresh(mc);
+        return world;
+    }
+
     private void refresh(class_310 mc) {
         if (mc.field_1687 == lastWorld) return;
         lastWorld = mc.field_1687;

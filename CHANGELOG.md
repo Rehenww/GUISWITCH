@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.9
+- Auto preset: switch HUD preset or saved profile by combat, world/server, dimension, weather and time, with delay, cooldown and per-rule toggles
+- Chat and tab list: show/hide hotkey (H), pin tab list (U), text and background opacity, auto-hide chat, chat position
+
 ## 1.5.8
 - New: Item Cooldown HUD (Ender Pearl, Shield, Chorus Fruit, Wind Charge and more) with seconds left
 - Layout editor rebuilt: grid, alignment guides, resize handle, opacity slider, 1-pixel nudge, center, undo, reset per element

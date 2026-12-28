@@ -6,5 +6,7 @@
   "key.guiswitch.quick": "Open quick menu",
   "key.guiswitch.island": "Expand Island",
   "key.guiswitch.cinema": "Cinematic mode",
+  "key.guiswitch.chat": "Show/Hide chat",
+  "key.guiswitch.tab": "Pin tab list",
   "key.category.guiswitch.main": "GuiSwitch"
 }

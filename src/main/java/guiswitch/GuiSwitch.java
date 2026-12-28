@@ -14,7 +14,7 @@ public class GuiSwitch implements ClientModInitializer {
     static final int BG = 0x54000000, WHITE = 0xFFFFFFFF, RED = 0xFFFF5555, YELLOW = 0xFFFFFF00;
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
-            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
+            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "cps", "keyboard", "scanner", "waypoint",
             "info", "perf", "stats", "cooldown" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
@@ -43,6 +43,9 @@ public class GuiSwitch implements ClientModInitializer {
 
     final Island island = new Island();
     final Cooldowns cooldowns = new Cooldowns();
+    final Auto auto = new Auto(this);
+    private Properties overlay;
+    private boolean drawing;
     private final String[] seen = new String[KEYS.length];
     private final long[] changedAt = new long[KEYS.length];
     private final boolean[] appeared = new boolean[KEYS.length];
@@ -78,6 +81,8 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 random = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.random", 78));
         class_304 expand = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.island", 73));
         class_304 cinema = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.cinema", 75));
+        class_304 chatKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.chat", 72));
+        class_304 tabKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.tab", 85));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
                 island.tick(client);
@@ -88,10 +93,18 @@ public class GuiSwitch implements ClientModInitializer {
                 Session.tick(client);
                 Cosmetics.tick(client);
                 cooldowns.tick(client);
+                auto.tick(client);
+                ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
             while (cinema.method_1436()) {
                 if (client.field_1724 != null) Cinema.toggle();
+            }
+            while (chatKey.method_1436()) {
+                if (client.field_1724 != null) ChatTab.toggleChat();
+            }
+            while (tabKey.method_1436()) {
+                if (client.field_1724 != null) ChatTab.toggleTab();
             }
             while (toggle.method_1436()) {
                 visible = !visible;
@@ -117,12 +130,18 @@ public class GuiSwitch implements ClientModInitializer {
         });
         Compat.registerWorld(this);
         try {
-            net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> chat(message));
+            net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+                if (!overlay) ChatTab.message();
+                chat(message);
+            });
+            net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.CHAT.register(
+                    (message, signed, sender, params, time) -> ChatTab.message());
         } catch (Throwable t) {
             System.err.println("[GuiSwitch] Achievement notifications are not available: " + t);
         }
         HudRenderCallback.EVENT.register((ctx, tick) -> {
             if (broken || !visible || !on("hud")) return;
+            drawing = true;
             try {
                 class_310 mc = class_310.method_1551();
                 if (mc.field_1724 == null || mc.field_1687 == null || hudHidden(mc)
@@ -142,6 +161,8 @@ public class GuiSwitch implements ClientModInitializer {
                 broken = true;
                 System.err.println("[GuiSwitch] HUD disabled after an error:");
                 t.printStackTrace();
+            } finally {
+                drawing = false;
             }
         });
     }
@@ -396,7 +417,12 @@ public class GuiSwitch implements ClientModInitializer {
     /** Dipakai mixin untuk menyembunyikan nama item bawaan supaya tidak dobel. */
     public static boolean replacesItemName() {
         GuiSwitch m = instance;
-        return m != null && m.visible && !m.broken && m.on("itemname");
+        if (m == null || !m.visible || m.broken) return false;
+        boolean was = m.drawing;
+        m.drawing = true;
+        boolean replaces = m.on("itemname");
+        m.drawing = was;
+        return replaces;
     }
 
     /** Nilai pengganti untuk opsi gamma dan blur menu; null berarti biarkan bawaan. */
@@ -475,8 +501,44 @@ public class GuiSwitch implements ClientModInitializer {
         island.test();
     }
 
+    /** Nilai tersimpan; selagi HUD digambar, preset otomatis boleh menimpa tampilan. */
+    private String raw(String key) {
+        return drawing && overlay != null && visual(key) ? overlay.getProperty(key) : cfg.getProperty(key);
+    }
+
+    static boolean visual(String key) {
+        if (key.startsWith("hud.") || key.startsWith("island.") || key.equals("style") || key.equals("islandpos")) return true;
+        int dot = key.indexOf('.');
+        String head = dot < 0 ? key : key.substring(0, dot);
+        return Arrays.asList(KEYS).contains(head);
+    }
+
+    void overlay(Properties p) {
+        overlay = p;
+    }
+
+    /** Dipanggil Auto saat preset berganti; "" kembali ke pengaturan sendiri. */
+    void apply(String target, String why) {
+        Properties p = null;
+        if (target.startsWith("@")) {
+            p = new Properties();
+            if (!Profiles.load(target.substring(1), p)) p = null;
+        } else {
+            int n = Arrays.asList(LAYOUTS).indexOf(target);
+            if (n >= 0) {
+                p = (Properties) cfg.clone();
+                String[] show = LAYOUT_KEYS[n];
+                for (String k : KEYS) p.setProperty(k, Boolean.toString(show == null || Arrays.asList(show).contains(k)));
+            }
+        }
+        overlay = p;
+        hudAt = 0; // elemen meluncur masuk lagi
+        if (on("auto.notify")) island.notice(p == null ? "Your own HUD" : "Preset: " + Auto.label(target),
+                p == null ? "Auto preset off" : why);
+    }
+
     int number(String key, int def) {
-        String v = cfg.getProperty(key);
+        String v = raw(key);
         if (v == null) return def;
         try {
             return Integer.parseInt(v.trim());
@@ -535,7 +597,8 @@ public class GuiSwitch implements ClientModInitializer {
         // saklar utama mematikan semua animasi sekaligus
         if (key.startsWith("anim.") && !on("ui.anim")) return false;
         boolean off = OFF.contains(key);
-        return !"false".equalsIgnoreCase(cfg.getProperty(key, off ? "false" : "true").trim());
+        String v = raw(key);
+        return !"false".equalsIgnoreCase(v == null ? (off ? "false" : "true") : v.trim());
     }
 
     void flip(String key) {
@@ -555,7 +618,7 @@ public class GuiSwitch implements ClientModInitializer {
     }
 
     private int coord(String key, int def, int size) {
-        String v = cfg.getProperty(key);
+        String v = raw(key);
         if (v == null) return def;
         try {
             return Math.round(Float.parseFloat(v.trim()) * size / 100f);

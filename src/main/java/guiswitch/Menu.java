@@ -13,16 +13,17 @@ public class Menu extends BaseScreen {
     private static final int WIN_Y = 14, WIN_H = 332, NAV = 136;
     private int winX, winW;
     static final int HUD = 1, ISLAND = 2, NOTIFICATIONS = 3, THEMES = 4, COLORS = 5, CROSSHAIR = 6, SOUND = 7,
-            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15;
+            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17;
     private static final String[] PAGES = { "Dashboard", "HUD", "Island", "Notifications", "Themes", "Colors & Shape",
-            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "About" };
+            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "Auto preset", "Chat & Tab", "About" };
     private static final String[] SUBS = { "Quick control of everything", "Choose what shows on screen",
             "Dynamic Island and its notifications", "History of this game session", "Presets and your own themes",
             "Colors, corner roundness and HUD background", "Make your own crosshair", "GuiSwitch interface sounds",
             "Save and switch whole setups", "Real numbers from your world's statistics file", "Animations and visual effects",
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
-            "GuiSwitch 1.5.1" };
+            "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
+            "GuiSwitch 1.5.9" };
     private static final String[][] ICONS = {
         { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
         { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
@@ -32,7 +33,7 @@ public class Menu extends BaseScreen {
         { "...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..." },
         { "##...##", "##...##", ".......", ".......", ".......", "##...##", "##...##" },
         { "..###..", ".......", "..##...", "...#...", "...#...", "...#...", "..###.." } };
-    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, 7 };
+    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, -3, -5, 7 };
     private static final String[][] MORE = {
         { "...#...", "..###..", ".#####.", ".#####.", "#######", ".......", "..###.." },
         { "...#...", "...#...", ".......", "##.#.##", ".......", "...#...", "...#..." },
@@ -72,7 +73,7 @@ public class Menu extends BaseScreen {
     private final List<Slider> sliders = new ArrayList<>();
     private Slider dragging;
     private final float[] knob = new float[64], hover = new float[PAGES.length];
-    private static final int STEP = 17;
+    private static final int STEP = 15;
     private int rh = 27;
     private float pillY = -1, alpha = 1, scale = 1;
     private boolean failed;
@@ -378,6 +379,8 @@ public class Menu extends BaseScreen {
             case DAMAGE: damagePage(cx, right, two, cw, y); break;
             case SKY: skyPage(cx, cw, y); break;
             case WAYPOINTS: waypointPage(cx, right, two, cw, y); break;
+            case AUTO: autoPage(cx, right, two, cw, y); break;
+            case CHAT: chatPage(cx, right, two, cw, y); break;
             case EFFECTS: {
                 String[] speeds = { "Relaxed", "Normal", "Fast" };
                 int s = Math.floorMod(mod.number("speed", 1), 3);
@@ -509,7 +512,9 @@ public class Menu extends BaseScreen {
             { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
             { "Cosmetics: hat and wings", EXTRAS, null, "topi sayap kosmetik crown headphones" },
             { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
-            { "Cinematic mode", EFFECTS, null, "sinema hide hud" }, { "Cinema black bars", EFFECTS, "cine.bars" }, { "Cinema hide hand", EFFECTS, "cine.hand" }, { "Item cooldown HUD", HUD, "cooldown", "ender pearl shield jeda" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Cinematic mode", EFFECTS, null, "sinema hide hud" }, { "Cinema black bars", EFFECTS, "cine.bars" }, { "Cinema hide hand", EFFECTS, "cine.hand" }, { "Item cooldown HUD", HUD, "cooldown", "ender pearl shield jeda" }, { "Auto preset by dimension, combat, server, weather, time", AUTO, "auto.on", "otomatis" },
+            { "Chat: show, hide, auto-hide, position", CHAT, "chat.show" }, { "Tab list: show, pin, opacity", CHAT, "tab.show" },
+            { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
@@ -595,6 +600,65 @@ public class Menu extends BaseScreen {
         text(more, cx + 4, y + 200, 1, GREY);
         button("Erase", cx, y + 214, (cw - 6) / 2, 0xFF8FA0B8, () -> query = "");
         button("Close search", cx + (cw - 6) / 2 + 6, y + 214, (cw - 6) / 2, Theme.accent(), () -> query = null);
+    }
+
+    private void autoPage(int cx, int right, int two, int cw, int y) {
+        rh = 18;
+        class_310 mc = class_310.method_1551();
+        toggle("Auto preset", "auto.on", cx, y, two);
+        toggle("Notify on Island", "auto.notify", right, y, two);
+        int three = (cw - 12) / 3;
+        number("Delay", "auto.delay", Auto.DELAYS, 2, "s", cx, y + 23, three);
+        number("Cooldown", "auto.cooldown", Auto.COOLDOWNS, 5, "s", cx + three + 6, y + 23, three);
+        number("Combat", "auto.hold", Auto.HOLDS, 5, "s", cx + 2 * (three + 6), y + 23, three);
+        boolean world = mc.field_1724 != null;
+        for (int i = 0; i < Auto.IDS.length; i++) {
+            String id = Auto.IDS[i];
+            int top = y + 46 + i * 19;
+            toggle(Auto.NAMES[i], "auto.e." + id, cx, top, cw - 112);
+            String target = world || !id.equals("here") ? mod.auto.target(id, mc) : "";
+            button(fit(Auto.label(target), 100), cx + cw - 106, top, 106,
+                    target.isEmpty() ? 0xFF56627A : Theme.accent(), () -> {
+                        if (world || !id.equals("here")) mod.auto.cycle(id, mc);
+                    });
+        }
+        String now = mod.auto.current.isEmpty() ? "your own HUD" : Auto.label(mod.auto.current) + " (" + mod.auto.reason + ")";
+        text(fit("Top rule wins. Now: " + now, cw - 8), cx + 4, y + 258, 1, GREY);
+    }
+
+    private void chatPage(int cx, int right, int two, int cw, int y) {
+        rh = 22;
+        toggle("Show chat (H)", "chat.show", cx, y, two);
+        toggle("Show tab list", "tab.show", right, y, two);
+        number("Auto-hide chat", "chat.autohide", ChatTab.HIDE, 0, "s", cx, y + 25, two);
+        button(ChatTab.pinned() ? "Tab list pinned (U)" : "Pin tab list (U)", right, y + 25, two,
+                ChatTab.pinned() ? Theme.accent() : 0xFF56627A, ChatTab::toggleTab);
+        String[] labels = { "Chat text", "Chat background", "Tab text", "Tab background" };
+        String[] keys = { "chat.text", "chat.bg", "tab.text", "tab.bg" };
+        for (int i = 0; i < 4; i++) {
+            String key = keys[i];
+            slider(labels[i], mod.number(key, 100), i % 2 == 0 ? 20 : 0, 100, "%", Theme.accent(),
+                    i < 2 ? cx : right, y + 52 + i % 2 * 28, two, v -> mod.put(key, v));
+        }
+        button("Move chat (drag)", cx, y + 112, two, Theme.accent(), () -> {
+            mod.save();
+            class_310.method_1551().method_1507(new ChatPlace(mod));
+        });
+        button("Reset chat and tab", right, y + 112, two, 0xFF8FA0B8, () -> {
+            for (String k : new String[] { "chat.text", "chat.bg", "tab.text", "tab.bg", "chat.x", "chat.y",
+                    "chat.autohide", "chat.show", "tab.show" }) mod.remove(k);
+            mod.save();
+        });
+        text("Tab list follows vanilla: it shows on servers, or when a", cx + 4, y + 140, 1, GREY);
+        text("scoreboard is set. It does not show alone in your own world.", cx + 4, y + 152, 1, GREY);
+    }
+
+    /** Sakelar berputar untuk daftar angka; 0 ditulis "Off". */
+    private void number(String label, String key, int[] values, int def, String unit, int x, int y, int w) {
+        int now = mod.number(key, def), at = 0;
+        for (int i = 0; i < values.length; i++) if (values[i] == now) at = i;
+        int next = values[(at + 1) % values.length];
+        cycle(label, now == 0 ? "Off" : now + unit, x, y, w, () -> mod.set(key, next));
     }
 
     private void waypointPage(int cx, int right, int two, int cw, int y) {

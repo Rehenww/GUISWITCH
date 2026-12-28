@@ -259,6 +259,11 @@ final class Island {
         add(BIOME, null, name, "Entered new biome", 0xFF8BD8FF, -1);
     }
 
+    /** Pemberitahuan singkat dari GuiSwitch sendiri. */
+    void notice(String title, String sub) {
+        add(ADVANCEMENT, null, title, sub, Theme.accent(), -1);
+    }
+
     void advancement(String title, String kind) {
         if (!wants(ADVANCEMENT)) return;
         add(ADVANCEMENT, null, title, kind, 0xFFFFD45E, -1);
