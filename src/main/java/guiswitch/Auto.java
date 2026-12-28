@@ -5,17 +5,17 @@ import net.minecraft.*;
 
 /** Ganti preset HUD otomatis menurut keadaan. Pengaturan milik pengguna tidak diubah, hanya ditimpa saat digambar. */
 final class Auto {
-    static final String[] IDS = { "combat", "here", "nether", "end", "thunder", "rain", "night", "day", "overworld",
-            "multiplayer", "singleplayer" };
-    static final String[] NAMES = { "Combat", "This world / server", "Nether", "The End", "Thunder", "Rain", "Night",
-            "Day", "Overworld", "Any server", "Singleplayer" };
+    static final String[] IDS = { "combat", "here", "spectator", "creative", "adventure", "nether", "end", "thunder",
+            "rain", "night", "day", "survival", "overworld", "multiplayer", "singleplayer" };
+    static final String[] NAMES = { "Combat", "This world / server", "Spectator", "Creative", "Adventure", "Nether",
+            "The End", "Thunder", "Rain", "Night", "Day", "Survival", "Overworld", "Any server", "Singleplayer" };
     static final int[] DELAYS = { 0, 1, 2, 3, 5, 10 }, COOLDOWNS = { 0, 3, 5, 10, 30 }, HOLDS = { 3, 5, 8, 12 };
 
     private final GuiSwitch mod;
     /** Preset yang sedang dipakai; "" berarti pengaturan sendiri. */
     String current = "", reason = "";
     private String waiting = "";
-    private long waitingSince, switchedAt, fightAt;
+    private long waitingSince, switchedAt;
     private int age;
 
     Auto(GuiSwitch mod) {
@@ -49,12 +49,20 @@ final class Auto {
         return target.isEmpty() ? "None" : target.startsWith("@") ? target.substring(1) : target;
     }
 
+    private static String mode(class_310 mc) {
+        return mc.field_1761 == null ? "" : mc.field_1761.method_2920().method_8381();
+    }
+
     private boolean holds(String id, class_310 mc) {
         class_746 p = mc.field_1724;
         long time = Math.floorMod(mc.field_1687.method_8532(), 24000L);
         boolean night = time >= 13000 && time < 23000;
         switch (id) {
-            case "combat": return fightAt != 0 && age - fightAt < mod.number("auto.hold", 5) * 20L;
+            case "combat": return mod.combat.fighting(mod.number("auto.hold", 5));
+            case "survival":
+            case "creative":
+            case "adventure":
+            case "spectator": return mode(mc).equals(id);
             case "here": return true;
             case "nether": return Waypoints.dimension(mc).endsWith("the_nether");
             case "end": return Waypoints.dimension(mc).endsWith("the_end");
@@ -79,13 +87,10 @@ final class Auto {
         class_746 p = mc.field_1724;
         if (p == null || mc.field_1687 == null) {
             current = reason = waiting = "";
-            fightAt = 0;
             mod.overlay(null);
             return;
         }
         age++;
-        boolean hitting = mc.field_1690.field_1886.method_1434() && mc.field_1692 instanceof class_1309;
-        if (p.field_6235 > 0 || hitting) fightAt = age;
         if (age % 5 != 0) return;
         String want = "", why = "";
         if (mod.on("auto.on")) {

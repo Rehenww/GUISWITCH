@@ -14,7 +14,7 @@ public class GuiSwitch implements ClientModInitializer {
     static final int BG = 0x54000000, WHITE = 0xFFFFFFFF, RED = 0xFFFF5555, YELLOW = 0xFFFFFF00;
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
-            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "cps", "keyboard", "scanner", "waypoint",
+            "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
             "info", "perf", "stats", "cooldown" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
@@ -44,6 +44,11 @@ public class GuiSwitch implements ClientModInitializer {
     final Island island = new Island();
     final Cooldowns cooldowns = new Cooldowns();
     final Auto auto = new Auto(this);
+    final Combat combat = new Combat();
+    private static final List<String> FIGHT = Arrays.asList("health", "armor", "mainhand", "offhand", "effects", "cooldown");
+    private final float[] appear = new float[KEYS.length];
+    private long replayedAt, frameAt;
+    private float motionFade = 1;
     private Properties overlay;
     private boolean drawing;
     private final String[] seen = new String[KEYS.length];
@@ -93,6 +98,7 @@ public class GuiSwitch implements ClientModInitializer {
                 Session.tick(client);
                 Cosmetics.tick(client);
                 cooldowns.tick(client);
+                combat.tick(client, number("combat.hp", 3) * 2);
                 auto.tick(client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
@@ -187,29 +193,66 @@ public class GuiSwitch implements ClientModInitializer {
         }
     }
 
+    /** "combat" berarti elemen diatur Combat HUD; selain itu "always". */
+    String when(String key) {
+        String v = text(key + ".w");
+        return v != null && !v.isEmpty() ? v : FIGHT.contains(key) ? "combat" : "always";
+    }
+
+    /** Apakah elemen seharusnya terlihat sekarang di HUD. */
+    boolean visible(String key) {
+        if (on("combat.on") && when(key).equals("combat")) return combat.danger(number("combat.hold", 5));
+        return on(key);
+    }
+
     private void frame(class_332 ctx, class_310 mc) {
         long now = System.currentTimeMillis();
         if (hudAt == 0) hudAt = now;
+        if (hudAt != replayedAt) { // masuk dunia, ganti profil: muncul lagi bergantian
+            replayedAt = hudAt;
+            for (int i = 0; i < KEYS.length; i++) appear[i] = -i * 0.04f;
+        }
+        float dt = frameAt == 0 ? 0 : Math.min(100, now - frameAt);
+        frameAt = now;
+        int style = on("anim.popup") ? Math.floorMod(number("fx.style", 0), Motion.STYLES.length) : Motion.OFF;
+        int duration = Math.max(50, Math.min(2000, number("fx.time", 300))), easing = number("fx.ease", 0);
         int sw = ctx.method_51421(), sh = ctx.method_51443();
         for (int i = 0; i < KEYS.length; i++) {
             String key = KEYS[i];
             boolean isIsland = key.equals("island");
+            boolean wanted = visible(key);
+            // pulau punya animasinya sendiri
+            appear[i] = style == Motion.OFF || isIsland ? wanted ? 1 : 0 : Motion.step(appear[i], wanted, dt * speed(), duration);
             // pulau yang baru dimatikan masih digambar sampai selesai meluncur keluar
-            if (!on(key) && !(isIsland && island.showing())) continue;
+            if (appear[i] <= 0 && !(isIsland && island.showing())) continue;
             int[] p = place(key, sw, sh);
-            // elemen meluncur masuk bergantian
-            float e = on("anim.popup") ? Ui.spring(((now - hudAt) * speed() - i * 60) / 420f) : 1;
-            int off = Math.round((1 - e) * (p[0] < sw / 2 ? -90 : 90) * amp());
-            if (key.equals("itemname") || key.equals("target") || key.equals("island") || key.equals("compass")) off = 0;
+            float e = isIsland || appear[i] >= 1 ? 1 : Motion.ease(easing, appear[i]);
+            int off = 0;
             float scale = on("anim.popup") ? bounce(i, key, mc, now) : 1;
+            motionFade = 1;
+            if (e != 1) {
+                if (style == Motion.ALL || style == Motion.FADE) motionFade = Ui.clamp(e);
+                if (style == Motion.ALL || style == Motion.SLIDE) {
+                    off = Math.round((1 - e) * (p[0] < sw / 2 ? -40 : 40) * amp());
+                }
+                if (style == Motion.ALL || style == Motion.SCALE) scale *= 0.55f + 0.45f * e;
+            }
             float cine = Cinema.amount();
             if (cine > 0) {
                 Compat.push(ctx);
                 leave(ctx, key, p, sizes[i], sw, sh, cine);
             }
-            int[] size = styled(key, ctx, mc, p[0] + off, p[1], scale, i);
+            // geser dengan matriks supaya tidak ditahan batas tepi layar
+            if (off != 0) {
+                Compat.push(ctx);
+                Compat.translate(ctx, off, 0);
+            }
+            int[] size = styled(key, ctx, mc, p[0], p[1], scale, i);
+            if (off != 0) Compat.pop(ctx);
             if (cine > 0) Compat.pop(ctx);
+            motionFade = 1;
             if (size != null) sizes[i] = size;
+            else if (wanted && !isIsland) appear[i] = 0; // belum ada isi: animasikan saat muncul
         }
     }
 
@@ -234,7 +277,7 @@ public class GuiSwitch implements ClientModInitializer {
         tint = COLORS[Math.floorMod(chosen, COLORS.length)];
         corner = number(key + ".r", -1);
         fade = Math.max(20, Math.min(100, number("hud.alpha", 100))) / 100f
-                * Math.max(20, Math.min(100, number(key + ".a", 100))) / 100f;
+                * Math.max(20, Math.min(100, number(key + ".a", 100))) / 100f * motionFade;
         boolean push = own != 1 || pulse != 1;
         if (push) {
             int[] s = sizes[i] != null ? sizes[i] : new int[] { 60, 16 };
@@ -420,7 +463,7 @@ public class GuiSwitch implements ClientModInitializer {
         if (m == null || !m.visible || m.broken) return false;
         boolean was = m.drawing;
         m.drawing = true;
-        boolean replaces = m.on("itemname");
+        boolean replaces = m.visible("itemname");
         m.drawing = was;
         return replaces;
     }
@@ -591,7 +634,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus

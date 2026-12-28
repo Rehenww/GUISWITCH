@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.0
+- Fixed: in 1.5.9 the HUD page of the menu closed itself, and Auto preset was on by default
+- Per element settings screen: show/hide, combat-only, size and opacity
+- Auto profile: new gamemode rules (Survival, Creative, Adventure, Spectator)
+- HUD transitions: fade, slide, scale, with duration and easing
+- Combat HUD: chosen elements appear in combat or at low health, then hide
+- Moving background behind GuiSwitch menus (Aurora, Gradient, Stars, Grid)
+
 ## 1.5.9
 - Auto preset: switch HUD preset or saved profile by combat, world/server, dimension, weather and time, with delay, cooldown and per-rule toggles
 - Chat and tab list: show/hide hotkey (H), pin tab list (U), text and background opacity, auto-hide chat, chat position

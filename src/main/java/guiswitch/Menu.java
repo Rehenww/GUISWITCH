@@ -19,11 +19,11 @@ public class Menu extends BaseScreen {
     private static final String[] SUBS = { "Quick control of everything", "Choose what shows on screen",
             "Dynamic Island and its notifications", "History of this game session", "Presets and your own themes",
             "Colors, corner roundness and HUD background", "Make your own crosshair", "GuiSwitch interface sounds",
-            "Save and switch whole setups", "Real numbers from your world's statistics file", "Animations and visual effects",
+            "Save and switch whole setups", "Real numbers from your world's statistics file", "Animations, transitions, Combat HUD, background",
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
-            "GuiSwitch 1.5.9" };
+            "GuiSwitch 1.6.0" };
     private static final String[][] ICONS = {
         { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
         { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
@@ -44,7 +44,7 @@ public class Menu extends BaseScreen {
         { "....##.", "...##..", "..####.", "....##.", "...##..", "..##...", ".#....." },
         { "....##.", "...####", ".##.##.", "####...", "######.", "#######", "......." },
         { "..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", "...#..." } };
-    private static int filter = -1, sheet;
+    private static int filter = -1, sheet, tab, rules;
     private static String picked, typing;
     // kolom pencarian (null = tidak mencari) dan isian waypoint
     private String query, input, renaming;
@@ -148,7 +148,7 @@ public class Menu extends BaseScreen {
 
         Compat.push(ctx);
         Compat.scale(ctx, scale, scale);
-        ctx.method_25294(0, 0, vw + 1, V + 1, a(0x99000000));
+        Backdrop.draw(ctx, vw + 1, V + 1, alpha);
         winW = Math.min(vw - 24, 660);
         winX = (vw - winW) / 2;
         float zoom = 0.95f + 0.05f * Ui.spring(open) - 0.04f * close;
@@ -156,6 +156,7 @@ public class Menu extends BaseScreen {
         Compat.scale(ctx, zoom, zoom);
         Compat.translate(ctx, -vw / 2f, -V / 2f);
         Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
+        Backdrop.decor(ctx, winX + NAV, WIN_Y + 4, winW - NAV - 4, WIN_H - 8, alpha * 0.45f);
         sidebar(winX);
         panel(winX + NAV, winW - NAV);
         closeButton(winX + winW - 30, WIN_Y + 8);
@@ -381,23 +382,7 @@ public class Menu extends BaseScreen {
             case WAYPOINTS: waypointPage(cx, right, two, cw, y); break;
             case AUTO: autoPage(cx, right, two, cw, y); break;
             case CHAT: chatPage(cx, right, two, cw, y); break;
-            case EFFECTS: {
-                String[] speeds = { "Relaxed", "Normal", "Fast" };
-                int s = Math.floorMod(mod.number("speed", 1), 3);
-                toggle("UI animations (all)", "ui.anim", cx, y, two);
-                toggle("Visual effects (shine, rings)", "ui.fx", right, y, two);
-                toggle("Screen and inventory open", "anim.screen", cx, y + step, two);
-                toggle("Menu buttons and lists", "anim.button", right, y + step, two);
-                toggle("HUD popups and effects", "anim.popup", cx, y + 2 * step, cw);
-                toggle("Gliding block outline", "anim.block", cx, y + 3 * step, two);
-                toggle("RGB block outline", "blockrgb", right, y + 3 * step, two);
-                cycle("Animation speed", speeds[s], cx, y + 4 * step, two, () -> mod.set("speed", (s + 1) % 3));
-                toggle("Cinema: black bars", "cine.bars", cx, y + 5 * step, two);
-                toggle("Cinema: hide hand", "cine.hand", right, y + 5 * step, two);
-                slider("Intensity", mod.number("intensity", 100), 0, 200, "%", Theme.accent(), right, y + 4 * step, two,
-                        v -> mod.put("intensity", v));
-                break;
-            }
+            case EFFECTS: effectsPage(cx, right, two, cw, y, step); break;
             case EXTRAS: {
                 toggle("Random block placing (N key)", "random", cx, y, cw);
                 toggle("Remove dark background in menus", "nodark", cx, y + step, cw);
@@ -456,8 +441,8 @@ public class Menu extends BaseScreen {
         slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), cx + half + 6, y + 197, half,
                 v -> mod.put("hud.alpha", v));
         button("Layout editor", cx, y + 222, half, Theme.accent(), this::editor);
-        button("Opacity per HUD", cx + half + 6, y + 222, half, Theme.accent(),
-                () -> class_310.method_1551().method_1507(new OpacityScreen(mod)));
+        button("Per element settings", cx + half + 6, y + 222, half, Theme.accent(),
+                () -> class_310.method_1551().method_1507(new Elements(mod)));
     }
 
     private void skyPage(int cx, int cw, int y) {
@@ -514,7 +499,8 @@ public class Menu extends BaseScreen {
             { "Item card above hotbar", EXTRAS, "itemcard", "durability enchant" }, { "HUD layout preset", HUD, null },
             { "Cinematic mode", EFFECTS, null, "sinema hide hud" }, { "Cinema black bars", EFFECTS, "cine.bars" }, { "Cinema hide hand", EFFECTS, "cine.hand" }, { "Item cooldown HUD", HUD, "cooldown", "ender pearl shield jeda" }, { "Auto preset by dimension, combat, server, weather, time", AUTO, "auto.on", "otomatis" },
             { "Chat: show, hide, auto-hide, position", CHAT, "chat.show" }, { "Tab list: show, pin, opacity", CHAT, "tab.show" },
-            { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Transitions: fade, slide, scale, easing", EFFECTS, null, "animasi durasi" }, { "Combat HUD", EFFECTS, "combat.on", "low health" },
+            { "Menu background", EFFECTS, null, "latar" }, { "Per element settings", HUD, null, "toggle elemen" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
@@ -602,6 +588,59 @@ public class Menu extends BaseScreen {
         button("Close search", cx + (cw - 6) / 2 + 6, y + 214, (cw - 6) / 2, Theme.accent(), () -> query = null);
     }
 
+    private void effectsPage(int cx, int right, int two, int cw, int y, int step) {
+        String[] tabs = { "General", "Transitions", "Combat HUD", "Menu background" };
+        int four = (cw - 18) / 4;
+        rh = 20;
+        for (int i = 0; i < tabs.length; i++) {
+            int n = i;
+            button(tabs[i], cx + i * (four + 6), y - 4, four, i == tab ? Theme.accent() : 0xFF56627A, () -> tab = n);
+        }
+        rh = 27;
+        y += 24;
+        if (tab == 1) {
+            choice("Effect", "fx.style", Motion.STYLES, 0, cx, cw, y);
+            choice("Easing", "fx.ease", Motion.EASINGS, 0, cx, cw, y + 48);
+            int now = mod.number("fx.time", 300);
+            text("Duration", cx + 4, y + 96, 1, GREY);
+            int w = (cw - 6 * (Motion.TIMES.length - 1)) / Motion.TIMES.length;
+            for (int i = 0; i < Motion.TIMES.length; i++) {
+                int ms = Motion.TIMES[i];
+                button(ms + " ms", cx + i * (w + 6), y + 107, w, ms == now ? Theme.accent() : 0xFF56627A,
+                        () -> mod.set("fx.time", ms));
+            }
+            text("Used when a HUD element appears or hides.", cx + 4, y + 148, 1, GREY);
+            text("Needs \"HUD popups and effects\" on. Island keeps its own animation.", cx + 4, y + 160, 1, GREY);
+        } else if (tab == 2) {
+            toggle("Combat HUD", "combat.on", cx, y, cw);
+            number("Low health", "combat.hp", new int[] { 0, 2, 3, 4, 5 }, 3, " hearts", cx, y + step, two);
+            number("Stay after safe", "combat.hold", Auto.HOLDS, 5, "s", right, y + step, two);
+            button("Choose combat elements", cx, y + 2 * step, cw, Theme.accent(),
+                    () -> class_310.method_1551().method_1507(new Elements(mod)));
+            text("Elements set to \"Combat\" show only while you fight, take damage", cx + 4, y + 3 * step + 6, 1, GREY);
+            text("or have low health, then hide again. Default: health, armor,", cx + 4, y + 3 * step + 18, 1, GREY);
+            text("held items, effects and cooldowns.", cx + 4, y + 3 * step + 30, 1, GREY);
+        } else if (tab == 3) {
+            choice("Background behind GuiSwitch menus", "menu.bg", Backdrop.NAMES, 0, cx, cw, y);
+            text("Aurora, Stars and Grid move. Dim or Off is lightest for slow phones.", cx + 4, y + 48, 1, GREY);
+        } else {
+            String[] speeds = { "Relaxed", "Normal", "Fast" };
+            int s = Math.floorMod(mod.number("speed", 1), 3);
+            toggle("UI animations (all)", "ui.anim", cx, y, two);
+            toggle("Visual effects (shine, rings)", "ui.fx", right, y, two);
+            toggle("Screen and inventory open", "anim.screen", cx, y + step, two);
+            toggle("Menu buttons and lists", "anim.button", right, y + step, two);
+            toggle("HUD popups and effects", "anim.popup", cx, y + 2 * step, cw);
+            toggle("Gliding block outline", "anim.block", cx, y + 3 * step, two);
+            toggle("RGB block outline", "blockrgb", right, y + 3 * step, two);
+            cycle("Animation speed", speeds[s], cx, y + 4 * step, two, () -> mod.set("speed", (s + 1) % 3));
+            slider("Intensity", mod.number("intensity", 100), 0, 200, "%", Theme.accent(), right, y + 4 * step, two,
+                    v -> mod.put("intensity", v));
+            toggle("Cinema: black bars", "cine.bars", cx, y + 5 * step, two);
+            toggle("Cinema: hide hand", "cine.hand", right, y + 5 * step, two);
+        }
+    }
+
     private void autoPage(int cx, int right, int two, int cw, int y) {
         rh = 18;
         class_310 mc = class_310.method_1551();
@@ -612,9 +651,12 @@ public class Menu extends BaseScreen {
         number("Cooldown", "auto.cooldown", Auto.COOLDOWNS, 5, "s", cx + three + 6, y + 23, three);
         number("Combat", "auto.hold", Auto.HOLDS, 5, "s", cx + 2 * (three + 6), y + 23, three);
         boolean world = mc.field_1724 != null;
-        for (int i = 0; i < Auto.IDS.length; i++) {
+        int per = 9, pages = (Auto.IDS.length + per - 1) / per;
+        rules = Math.floorMod(rules, pages);
+        for (int r = 0; r < per && rules * per + r < Auto.IDS.length; r++) {
+            int i = rules * per + r;
             String id = Auto.IDS[i];
-            int top = y + 46 + i * 19;
+            int top = y + 46 + r * 19;
             toggle(Auto.NAMES[i], "auto.e." + id, cx, top, cw - 112);
             String target = world || !id.equals("here") ? mod.auto.target(id, mc) : "";
             button(fit(Auto.label(target), 100), cx + cw - 106, top, 106,
@@ -622,8 +664,11 @@ public class Menu extends BaseScreen {
                         if (world || !id.equals("here")) mod.auto.cycle(id, mc);
                     });
         }
+        button("More conditions " + (rules + 1) + "/" + pages, cx, y + 221, two, 0xFF8FA0B8, () -> rules++);
+        button("Save my HUD as a profile", right, y + 221, two, Theme.accent(),
+                () -> mod.saveProfile(Profiles.unused("Profile", Profiles.list())));
         String now = mod.auto.current.isEmpty() ? "your own HUD" : Auto.label(mod.auto.current) + " (" + mod.auto.reason + ")";
-        text(fit("Top rule wins. Now: " + now, cw - 8), cx + 4, y + 258, 1, GREY);
+        text(fit("Top rule wins. Now: " + now, cw - 8), cx + 4, y + 246, 1, GREY);
     }
 
     private void chatPage(int cx, int right, int two, int cw, int y) {

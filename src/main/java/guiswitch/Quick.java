@@ -45,6 +45,7 @@ public class Quick extends BaseScreen {
         String[] labels = labels();
         Ui.batch(ctx, () -> {
             ctx.method_25294(0, 0, sw, sh, Ui.alpha(0x70000000, a));
+            Backdrop.decor(ctx, 0, 0, sw, sh, a * 0.5f);
             int cx = sw / 2, cy = sh / 2;
             int rx = Math.min(130, sw / 2 - 58), ry = Math.min(82, sh / 2 - 18);
             middle = new int[] { cx - 36, cy - 14, 72, 28 };
