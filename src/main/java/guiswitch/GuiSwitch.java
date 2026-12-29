@@ -100,6 +100,7 @@ public class GuiSwitch implements ClientModInitializer {
                 cooldowns.tick(client);
                 combat.tick(client, number("combat.hp", 3) * 2);
                 auto.tick(client);
+                DamageFx.tick(client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -156,7 +157,13 @@ public class GuiSwitch implements ClientModInitializer {
                 Cinema.advance();
                 if (Cinema.amount() >= 1) return;
                 Ui.batch(ctx, () -> {
+                    long hitTime = System.currentTimeMillis();
+                    DamageFx.draw(ctx, hitTime);
+                    float shake = DamageFx.shake(hitTime);
+                    Compat.push(ctx);
+                    Compat.translate(ctx, shake, 0);
                     frame(ctx, mc);
+                    Compat.pop(ctx);
                     if (Cinema.amount() <= 0) {
                         waypoints.markers(ctx, mc);
                         damage.draw(ctx, mc);
@@ -554,6 +561,11 @@ public class GuiSwitch implements ClientModInitializer {
         int dot = key.indexOf('.');
         String head = dot < 0 ? key : key.substring(0, dot);
         return Arrays.asList(KEYS).contains(head);
+    }
+
+    /** HUD mod sedang berjalan (tidak disembunyikan dan tidak rusak). */
+    boolean active() {
+        return visible && !broken && on("hud");
     }
 
     void overlay(Properties p) {

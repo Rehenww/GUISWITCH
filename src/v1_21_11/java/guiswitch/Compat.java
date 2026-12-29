@@ -31,6 +31,14 @@ public final class Compat {
         return p.method_7357().method_7905(stack, 0f);
     }
 
+    static void sprite(class_332 ctx, class_2960 id, int x, int y, int w, int h) {
+        ctx.method_52706(net.minecraft.class_10799.field_56883, id, x, y, w, h);
+    }
+
+    static void region(class_332 ctx, class_2960 id, int texW, int texH, int u, int v, int x, int y, int w, int h) {
+        ctx.method_70846(net.minecraft.class_10799.field_56883, id, texW, texH, u, v, x, y, w, h);
+    }
+
     static int slot(class_1661 inventory) { return inventory.method_67532(); }
 
     static void slot(class_1661 inventory, int value) { inventory.method_61496(value); }

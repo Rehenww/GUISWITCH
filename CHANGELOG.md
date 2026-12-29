@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.1
+- Damage HUD effect: red edges, flash or shake when you take damage
+- Selected slot animation: slide, pop or glow
+- Hotbar spacing: 0 to 6 pixels between slots, with the vanilla textures
+
 ## 1.6.0
 - Fixed: in 1.5.9 the HUD page of the menu closed itself, and Auto preset was on by default
 - Per element settings screen: show/hide, combat-only, size and opacity

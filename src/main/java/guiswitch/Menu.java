@@ -23,7 +23,7 @@ public class Menu extends BaseScreen {
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
-            "GuiSwitch 1.6.0" };
+            "GuiSwitch 1.6.1" };
     private static final String[][] ICONS = {
         { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
         { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
@@ -500,7 +500,8 @@ public class Menu extends BaseScreen {
             { "Cinematic mode", EFFECTS, null, "sinema hide hud" }, { "Cinema black bars", EFFECTS, "cine.bars" }, { "Cinema hide hand", EFFECTS, "cine.hand" }, { "Item cooldown HUD", HUD, "cooldown", "ender pearl shield jeda" }, { "Auto preset by dimension, combat, server, weather, time", AUTO, "auto.on", "otomatis" },
             { "Chat: show, hide, auto-hide, position", CHAT, "chat.show" }, { "Tab list: show, pin, opacity", CHAT, "tab.show" },
             { "Transitions: fade, slide, scale, easing", EFFECTS, null, "animasi durasi" }, { "Combat HUD", EFFECTS, "combat.on", "low health" },
-            { "Menu background", EFFECTS, null, "latar" }, { "Per element settings", HUD, null, "toggle elemen" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Menu background", EFFECTS, null, "latar" }, { "Damage HUD effect", EFFECTS, null, "damage hit" },
+            { "Selected slot animation", EFFECTS, null, "hotbar" }, { "Hotbar spacing", EFFECTS, null, "slot" }, { "Per element settings", HUD, null, "toggle elemen" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
@@ -589,8 +590,8 @@ public class Menu extends BaseScreen {
     }
 
     private void effectsPage(int cx, int right, int two, int cw, int y, int step) {
-        String[] tabs = { "General", "Transitions", "Combat HUD", "Menu background" };
-        int four = (cw - 18) / 4;
+        String[] tabs = { "General", "Transitions", "Combat HUD", "Background", "Hotbar & hit" };
+        int four = (cw - 24) / 5;
         rh = 20;
         for (int i = 0; i < tabs.length; i++) {
             int n = i;
@@ -620,6 +621,15 @@ public class Menu extends BaseScreen {
             text("Elements set to \"Combat\" show only while you fight, take damage", cx + 4, y + 3 * step + 6, 1, GREY);
             text("or have low health, then hide again. Default: health, armor,", cx + 4, y + 3 * step + 18, 1, GREY);
             text("held items, effects and cooldowns.", cx + 4, y + 3 * step + 30, 1, GREY);
+        } else if (tab == 4) {
+            choice("Damage effect", "dmg.fx", DamageFx.STYLES, 0, cx, cw, y);
+            number("Strength", "dmg.power", new int[] { 50, 100, 150 }, 100, "%", cx, y + 42, two);
+            button("Test damage effect", right, y + 42, two, Theme.accent(),
+                    () -> DamageFx.hit(1, System.currentTimeMillis()));
+            choice("Selected slot animation", "bar.anim", Hotbar.ANIMS, 0, cx, cw, y + 76);
+            slider("Hotbar spacing", Hotbar.gap(), 0, 6, " px", Theme.accent(), cx, y + 122, cw, v -> mod.put("bar.gap", v));
+            text("Animation Off and spacing 0 keeps the vanilla hotbar untouched.", cx + 4, y + 154, 1, GREY);
+            text("Touch launchers may tap the wrong slot when spacing is above 0.", cx + 4, y + 166, 1, GREY);
         } else if (tab == 3) {
             choice("Background behind GuiSwitch menus", "menu.bg", Backdrop.NAMES, 0, cx, cw, y);
             text("Aurora, Stars and Grid move. Dim or Off is lightest for slow phones.", cx + 4, y + 48, 1, GREY);

@@ -43,6 +43,9 @@ for path in files:
     if not have:
         problems.append(f"{mixin}: class {target} not found")
         continue
+    for shadow in re.findall(r"@Shadow\(remap = false\)\s*private \S+ (method_\d+)\(", src):
+        if not any(n == shadow for n, d in have):
+            problems.append(f"{mixin}: shadow {target}.{shadow} not found")
     handlers = methods(own, "guiswitch.mixin." + mixin)
     pattern = r'@(Inject|ModifyVariable)\(method = "([^"]+)".*?\)\s*private \S+ (guiswitch\$\w+)\('
     for kind, ref, handler in re.findall(pattern, src, re.S):
