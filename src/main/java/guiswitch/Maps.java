@@ -115,7 +115,7 @@ final class Maps {
                     int h = top, n = north[x] == Integer.MIN_VALUE ? top : north[x], w = west == Integer.MIN_VALUE ? top : west;
                     double grain = 0.07;
                     if (wet && color == 0x4040FF) {
-                        int tint = class_1163.method_4963(world, at), depth = 0, under = 0x8C7E62;
+                        int tint = class_1163.method_4961(world, at), depth = 0, under = 0x8C7E62;
                         for (int dy = y; dy > y - 14; dy--, depth++) {
                             at.method_10103(bx, dy, bz);
                             class_2680 below = world.method_8320(at);
