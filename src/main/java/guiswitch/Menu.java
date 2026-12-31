@@ -23,8 +23,8 @@ public class Menu extends BaseScreen {
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
-            "Mine a whole vein of the same block",
-            "GuiSwitch 1.8.0" };
+            "Vein, tunnels, area and stairs",
+            "GuiSwitch 1.9.0" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya tab di atas. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, ABOUT = 19;
@@ -148,6 +148,7 @@ public class Menu extends BaseScreen {
         Compat.scale(ctx, zoom, zoom);
         Compat.translate(ctx, -vw / 2f, -V / 2f);
         Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
+        ctx.method_25294(winX + 40, WIN_Y - 1, winX + winW - 40, WIN_Y + 1, a(Theme.accent()));
         int style = style(), nav = style == FOLDERS ? 136 : style == RAIL ? 148 : 0;
         Backdrop.decor(ctx, winX + nav + 4, WIN_Y + 4, winW - nav - 8, WIN_H - 8, alpha * 0.45f);
         if (style == FOLDERS) folders(winX, nav);
@@ -371,19 +372,23 @@ public class Menu extends BaseScreen {
     }
 
     private void row(int x, int y, int w, int h) {
-        Ui.smooth(ctx, x, y, w, h, 6, a(over(x, y, w, h) ? HOVER : CARD));
+        boolean over = over(x, y, w, h);
+        Ui.smooth(ctx, x, y, w, h, 8, a(over ? HOVER : CARD));
+        // garis tipis di tepi atas supaya kartu terlihat timbul
+        ctx.method_25294(x + 8, y, x + w - 8, y + 1, a(over ? Ui.mix(HOVER, Theme.accent(), 0.6f) : 0x22FFFFFF));
     }
 
     private void toggle(String label, String key, int x, int y, int w) {
         float keep = alpha;
         int id = item, off = enter();
         row(x + off, y, w, rh);
-        text(fit(label, w - 46), x + off + 8, y + (rh - 7) / 2, 1, WHITE);
+        text(fit(label, w - 50), x + off + 9, y + (rh - 7) / 2, 1, WHITE);
         boolean on = mod.on(key);
         knob[id] = knob[id] < 0 ? (on ? 1 : 0) : Ui.approach(knob[id], on ? 1 : 0, dt, 16 * mod.speed());
-        int sx = x + off + w - 30, sy = y + (rh - 12) / 2;
-        Ui.smooth(ctx, sx, sy, 22, 12, 6, a(Ui.mix(OFF, Theme.accent(), Ui.clamp(knob[id]))));
-        Ui.smooth(ctx, sx + 2 + Math.round(knob[id] * 10), sy + 2, 8, 8, 4, a(WHITE));
+        if (on) Ui.smooth(ctx, x + off, y + 6, 2, rh - 12, 1, a(Theme.accent()));
+        int sx = x + off + w - 34, sy = y + (rh - 14) / 2;
+        Ui.smooth(ctx, sx, sy, 26, 14, 7, a(Ui.mix(OFF, Theme.accent(), Ui.clamp(knob[id]))));
+        Ui.smooth(ctx, sx + 2 + Math.round(knob[id] * 12), sy + 2, 10, 10, 5, a(WHITE));
         hit(x, y, w, rh, () -> {
             mod.flip(key);
             mod.save();
@@ -413,7 +418,8 @@ public class Menu extends BaseScreen {
         int fill = disabled ? CARD : solid ? color : main || red || green ? Ui.mix(CARD, color, 0.28f) : 0xFF2B303C;
         if (over && !disabled) fill = Ui.mix(fill, 0xFFFFFF, 0.1f);
         int tone = disabled ? 0xFF596070 : solid ? ink(color) : main || red || green ? Ui.mix(color, 0xFFFFFF, 0.55f) : WHITE;
-        Ui.smooth(ctx, x + off, y, w, rh, 6, a(fill));
+        Ui.smooth(ctx, x + off, y, w, rh, 8, a(fill));
+        if (!disabled) ctx.method_25294(x + off + 8, y, x + off + w - 8, y + 1, a(0x2AFFFFFF));
         String s = fit(label, w - 8);
         text(s, x + off + (w - font.method_1727(s)) / 2f, y + (rh - 7) / 2, 1, tone);
         hit(x, y, w, rh, r);
@@ -532,48 +538,112 @@ public class Menu extends BaseScreen {
         }
     }
 
+    // gambar kecil tiap bentuk, 7x7
+    private static final String[][] SHAPE_ART = {
+        { ".##....", ".###...", "..##...", "..###..", "...##..", "...###.", "....##." },
+        { ".......", "..###..", "..###..", "..###..", "..###..", "..###..", "..###.." },
+        { "#######", "#######", "##...##", "##...##", "##...##", "#######", "#######" },
+        { "##.##.#", "##.##.#", ".......", "##.##.#", "##.##.#", ".......", "##.##.#" },
+        { "##.....", "##.....", "..##...", "..##...", "....##.", "....##.", "......#" } };
+
     private void minePage(int cx, int right, int two, int cw, int y) {
         toggle("LiteMiner (B key)", "mine.on", cx, y, cw);
-        text("Max blocks per vein", cx + 4, y + 36, 1, GREY);
-        int w = (cw - 6 * (LiteMiner.SIZES.length - 1)) / LiteMiner.SIZES.length, now = LiteMiner.size();
+        text("Shape", cx + 4, y + 33, 1, GREY);
+        int count = LiteMiner.SHAPES.length, w = (cw - 6 * (count - 1)) / count, chosen = LiteMiner.shape();
+        for (int i = 0; i < count; i++) {
+            int n = i, x = cx + i * (w + 6), top = y + 44;
+            boolean on = i == chosen;
+            Ui.smooth(ctx, x, top, w, 54, 9, a(on ? Ui.mix(CARD, Theme.accent(), 0.35f) : over(x, top, w, 54) ? HOVER : CARD));
+            if (on) Ui.smooth(ctx, x + 10, top + 51, w - 20, 2, 1, a(Theme.accent()));
+            for (int r = 0; r < 7; r++) {
+                for (int c = 0; c < 7; c++) {
+                    if (SHAPE_ART[i][r].charAt(c) != '#') continue;
+                    int px = x + w / 2 - 14 + c * 4, py = top + 6 + r * 4;
+                    ctx.method_25294(px, py, px + 3, py + 3, a(on ? Theme.accent() : GREY));
+                }
+            }
+            String name = fit(LiteMiner.SHAPES[i], w - 4);
+            text(name, x + (w - font.method_1727(name)) / 2f, top + 39, 1, on ? WHITE : 0xFFB9C0CE);
+            hit(x, top, w, 54, () -> mod.set("mine.shape", n));
+        }
+        text(chosen == Vein.AREA ? "Area 3x3 always breaks up to 9 blocks" : "Max blocks", cx + 4, y + 106, 1, GREY);
+        int sw = (cw - 6 * (LiteMiner.SIZES.length - 1)) / LiteMiner.SIZES.length, now = LiteMiner.size();
         for (int i = 0; i < LiteMiner.SIZES.length; i++) {
             int n = LiteMiner.SIZES[i];
-            button(Integer.toString(n), cx + i * (w + 6), y + 47, w, n == now ? Theme.accent() : 0xFF56627A,
+            button(Integer.toString(n), cx + i * (sw + 6), y + 117, sw, n == now ? Theme.accent() : 0xFF56627A,
                     () -> mod.set("mine.max", n));
         }
-        toggle("Uses hunger", "mine.hunger", cx, y + 82, two);
-        toggle("Outline preview", "mine.outline", right, y + 82, two);
-        text("Break one block and connected blocks of the same type follow.", cx + 4, y + 118, 1, GREY);
-        text("Singleplayer worlds (or a world you host) only.", cx + 4, y + 130, 1, GREY);
-        text("Needs the right tool. Stops before the tool breaks.", cx + 4, y + 142, 1, GREY);
+        toggle("Uses hunger", "mine.hunger", cx, y + 151, two);
+        toggle("Outline preview", "mine.outline", right, y + 151, two);
+        text("Singleplayer or your own hosted world only.", cx + 4, y + 186, 1, GREY);
+        text("Chests, liquids and unbreakable blocks are skipped.", cx + 4, y + 198, 1, GREY);
+        text("Stops before the tool breaks. Tunnels follow where you face.", cx + 4, y + 210, 1, GREY);
+    }
+
+    static final String[] HUD_TABS = { "Basics", "Status", "World", "Info", "Look" };
+    static final String[][] HUD_GROUPS = {
+        { "fps", "coords", "compass", "island", "armor", "mainhand", "offhand", "itemname", "cooldown", "arrows" },
+        { "health", "hunger", "saturation", "xp", "effects", "speed", "keys", "keyboard", "cps", "ping" },
+        { "day", "time", "biome", "dimension", "weather", "chunk", "light", "portal", "target", "waypoint" },
+        { "realtime", "session", "ram", "count", "slots", "scanner", "info", "perf", "stats", "stopwatch" } };
+    private static int hudTab;
+
+    /** Deretan pilihan berbentuk pil di dalam satu jalur. */
+    private void segments(String[] names, int chosen, int x, int y, int w, IntConsumer set) {
+        float keep = alpha;
+        Ui.smooth(ctx, x, y, w, 24, 12, a(SIDE));
+        int each = (w - 4) / names.length;
+        for (int i = 0; i < names.length; i++) {
+            int n = i, sx = x + 2 + i * each;
+            boolean on = i == chosen;
+            if (on) Ui.smooth(ctx, sx, y + 2, each, 20, 10, a(Theme.accent()));
+            else if (over(sx, y + 2, each, 20)) Ui.smooth(ctx, sx, y + 2, each, 20, 10, a(HOVER));
+            String s = fit(names[i], each - 4);
+            text(s, sx + (each - font.method_1727(s)) / 2f, y + 8, 1, on ? ink(Theme.accent()) : 0xFFB9C0CE);
+            hit(sx, y, each, 24, () -> {
+                set.accept(n);
+                pageAt = System.nanoTime();
+                for (int k = 0; k < knob.length; k++) knob[k] = -1;
+            });
+        }
+        alpha = keep;
     }
 
     private void hudPage(int cx, int right, int two, int cw, int y) {
-        int col = (cw - 24) / 5;
-        rh = 22;
-        for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
-            module(i, cx + (i % 5) * (col + 6), y + (i / 5) * 18, col);
+        segments(HUD_TABS, hudTab, cx, y, cw, n -> hudTab = n);
+        y += 32;
+        if (hudTab < HUD_GROUPS.length) {
+            List<String> keys = Arrays.asList(GuiSwitch.KEYS);
+            rh = 30;
+            String[] group = HUD_GROUPS[hudTab];
+            for (int i = 0; i < group.length; i++) {
+                toggle(GuiSwitch.NAMES[keys.indexOf(group[i])], group[i], i % 2 == 0 ? cx : right, y + (i / 2) * 36, two);
+            }
+            rh = 27;
+            button("Layout editor", cx, y + 186, two, Theme.accent(), this::editor);
+            button("Per element settings", right, y + 186, two, Theme.accent(),
+                    () -> class_310.method_1551().method_1507(new Elements(mod)));
+            return;
         }
         int type = GuiSwitch.type();
         int fifth = (cw - 24) / 5;
+        text("HUD shape", cx + 4, y, 1, GREY);
         for (int i = GuiSwitch.CLEAR; i <= GuiSwitch.NEO; i++) {
             int n = i;
-            button(GuiSwitch.TYPES[i], cx + (i - 1) * (fifth + 6), y + 147, fifth, i == type ? Theme.accent() : 0xFF56627A,
+            button(GuiSwitch.TYPES[i], cx + (i - 1) * (fifth + 6), y + 11, fifth, i == type ? Theme.accent() : 0xFF56627A,
                     () -> Neo.choose(mod, n));
         }
+        text("Ready layouts", cx + 4, y + 48, 1, GREY);
         int four = (cw - 18) / 4;
         for (int i = 0; i < GuiSwitch.LAYOUTS.length; i++) {
             int n = i;
-            button(GuiSwitch.LAYOUTS[i], cx + i * (four + 6), y + 172, four, 0xFF8FA0B8, () -> mod.layout(n));
+            button(GuiSwitch.LAYOUTS[i], cx + i * (four + 6), y + 59, four, 0xFF8FA0B8, () -> mod.layout(n));
         }
-        int half = (cw - 6) / 2, bg = Math.floorMod(mod.number("hud.bg", 0), GuiSwitch.BACKGROUNDS.length);
-        cycle("HUD background", GuiSwitch.BACKGROUNDS[bg], cx, y + 197, half,
+        int bg = Math.floorMod(mod.number("hud.bg", 0), GuiSwitch.BACKGROUNDS.length);
+        cycle("HUD background", GuiSwitch.BACKGROUNDS[bg], cx, y + 100, two,
                 () -> mod.set("hud.bg", (bg + 1) % GuiSwitch.BACKGROUNDS.length));
-        slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), cx + half + 6, y + 197, half,
+        slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), right, y + 100, two,
                 v -> mod.put("hud.alpha", v));
-        button("Layout editor", cx, y + 222, half, Theme.accent(), this::editor);
-        button("Per element settings", cx + half + 6, y + 222, half, Theme.accent(),
-                () -> class_310.method_1551().method_1507(new Elements(mod)));
     }
 
     private void skyPage(int cx, int cw, int y) {
@@ -656,6 +726,7 @@ public class Menu extends BaseScreen {
             { "Waypoint markers on screen", WAYPOINTS, "wp.markers" }, { "Waypoint light beam", WAYPOINTS, "wp.beam" },
             { "Waypoints on compass", WAYPOINTS, "wp.compass" }, { "Save death point", WAYPOINTS, "wp.death" },
             { "LiteMiner", MINE, "mine.on", "vein veinmine tambang ore tree" },
+            { "LiteMiner shape", MINE, null, "tunnel area stairs vein" },
             { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
             { "Menu style", 0, null, "sidebar tabs folders rail layout" }, { "Favorite pages", 0, null, "star pin" },
             { "Keys and about", PAGES.length - 1, null, "credit version" } };
@@ -930,25 +1001,6 @@ public class Menu extends BaseScreen {
             int n = i;
             button(names[i], cx + i * (w + 6), y + 11, w, i == now ? Theme.accent() : 0xFF56627A, () -> mod.set(key, n));
         }
-    }
-
-    /** Kartu satu elemen HUD: berwarna kalau menyala, redup kalau mati. */
-    private void module(int i, int x, int y, int w) {
-        float keep = alpha;
-        int off = enter();
-        String key = GuiSwitch.KEYS[i];
-        boolean on = mod.on(key);
-        int fill = on ? Ui.mix(CARD, Theme.accent(), 0.3f) : CARD;
-        if (over(x, y, w, 17)) fill = Ui.mix(fill, 0xFFFFFF, 0.08f);
-        Ui.smooth(ctx, x + off, y, w, 17, 6, a(fill));
-        if (on) Ui.smooth(ctx, x + off + 5, y + 14, w - 10, 2, 1, a(Theme.accent()));
-        String s = fit(GuiSwitch.NAMES[i], w - 8);
-        text(s, x + off + (w - font.method_1727(s)) / 2f, y + 5, 1, on ? WHITE : 0xFF737B8C);
-        hit(x, y, w, 17, () -> {
-            mod.flip(key);
-            mod.save();
-        });
-        alpha = keep;
     }
 
     private void scannerPage(int cx, int right, int two, int cw, int y) {

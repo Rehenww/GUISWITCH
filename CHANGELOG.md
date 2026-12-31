@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.0
+
+- Redesigned menu cards and switches; HUD page split into Basics, Status, World, Info and Look.
+- LiteMiner shapes: Vein, Tunnel 1x2, Tunnel 3x3, Area 3x3, Stairs.
+- Block count below the crosshair while LiteMiner is on.
+
 ## 1.8.0
 
 - New menu layouts: Folders, Icon rail and Top tabs (default). Pick one on the Dashboard.

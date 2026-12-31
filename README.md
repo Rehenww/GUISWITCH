@@ -48,6 +48,6 @@ GitHub Actions builds both versions on every push.
 ## License
 All rights reserved.
 
-LiteMiner (key B): vein mining for singleplayer worlds, up to 1024 blocks, with outline preview.
+LiteMiner (key B): vein, tunnel, area and stairs mining for singleplayer worlds, up to 1024 blocks, with outline preview.
 
 HUD elements for light level, portal coordinates and saturation.

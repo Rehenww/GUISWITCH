@@ -14,6 +14,8 @@ final class LiteMiner {
     private LiteMiner() {}
 
     static final int[] SIZES = { 32, 64, 128, 256, 512, 1024 };
+    static final String[] SHAPES = { "Vein", "Tunnel 1x2", "Tunnel 3x3", "Area 3x3", "Stairs" };
+
     /** Blok yang dihancurkan per tick, supaya HP tidak macet. */
     private static final int PER_TICK = 16;
 
@@ -21,11 +23,15 @@ final class LiteMiner {
     private static volatile boolean enabled, hunger;
     private static volatile int limit = 64;
     private static volatile UUID owner;
+    private static volatile int kind;
+    // untuk tulisan di bawah crosshair
+    private static volatile int broken, planned;
+    private static volatile long progressAt;
 
     private static final class Job {
         class_3222 player;
         class_3218 world;
-        class_2248 block;
+        class_2248 block; // null: bentuk galian, semua jenis blok
         class_1799 tool;
         boolean bare;
         final ArrayDeque<class_2338> queue = new ArrayDeque<>();
@@ -40,6 +46,11 @@ final class LiteMiner {
     private static long computedAt;
     private static int computedFor;
     static int found;
+
+    static int shape() {
+        GuiSwitch mod = GuiSwitch.instance;
+        return mod == null ? 0 : Math.floorMod(mod.number("mine.shape", 0), SHAPES.length);
+    }
 
     static int size() {
         GuiSwitch mod = GuiSwitch.instance;
@@ -61,7 +72,7 @@ final class LiteMiner {
         class_310 mc = class_310.method_1551();
         if (mc.field_1724 == null) return;
         if (on && !mc.method_1496()) mod.island.notice("LiteMiner unavailable here", "Singleplayer worlds only");
-        else mod.island.notice("LiteMiner " + (on ? "ON" : "OFF"), on ? "Up to " + size() + " blocks" : "Mining as normal");
+        else mod.island.notice("LiteMiner " + (on ? "ON" : "OFF"), on ? SHAPES[shape()] + ", up to " + size() : "Mining as normal");
     }
 
     static void register() {
@@ -80,19 +91,40 @@ final class LiteMiner {
         if (!p.method_31549().field_7477 && !p.method_7305(state)) return;
         class_3218 world = p.method_51469();
         if (state.method_26215() || state.method_26214(world, pos) < 0) return;
-        class_2248 block = state.method_26204();
+        class_2248 block = kind == Vein.VEIN ? state.method_26204() : null;
         Job next = new Job();
-        for (int[] c : Vein.flood(pos.method_10263(), pos.method_10264(), pos.method_10260(), limit - 1,
-                (x, y, z) -> world.method_8320(new class_2338(x, y, z)).method_26204() == block)) {
-            next.queue.add(new class_2338(c[0], c[1], c[2]));
-        }
+        for (int[] c : targets(world, p, pos, block, kind, limit)) next.queue.add(new class_2338(c[0], c[1], c[2]));
         if (next.queue.isEmpty()) return;
         next.player = p;
         next.world = world;
         next.block = block;
         next.tool = p.method_6047();
         next.bare = next.tool.method_7960();
+        broken = 1;
+        planned = next.queue.size() + 1;
+        progressAt = System.currentTimeMillis();
         job = next;
+    }
+
+    /** Blok yang boleh ikut digali oleh bentuk: bukan cairan, peti, atau blok tak bisa hancur. */
+    private static boolean diggable(class_1937 world, class_1657 p, class_2338 at) {
+        class_2680 state = world.method_8320(at);
+        return !state.method_26215() && !state.method_31709() && state.method_26227().method_15769()
+                && state.method_26214(world, at) >= 0 && (p.method_31549().field_7477 || p.method_7305(state));
+    }
+
+    /** Daftar blok tambahan; urat memakai jenis blok yang sama, bentuk lain mengikuti arah hadap. */
+    private static List<int[]> targets(class_1937 world, class_1657 p, class_2338 pos, class_2248 block, int shape, int max) {
+        int x = pos.method_10263(), y = pos.method_10264(), z = pos.method_10260();
+        if (shape == Vein.VEIN) {
+            return Vein.flood(x, y, z, max - 1, (a, b, c) -> world.method_8320(new class_2338(a, b, c)).method_26204() == block);
+        }
+        double yaw = Math.toRadians(p.method_36454());
+        double lx = -Math.sin(yaw), lz = Math.cos(yaw);
+        boolean alongX = Math.abs(lx) > Math.abs(lz);
+        int fx = alongX ? lx > 0 ? 1 : -1 : 0, fz = alongX ? 0 : lz > 0 ? 1 : -1;
+        return Vein.shape(shape, x, y, z, fx, fz, y - (int) Math.floor(p.method_23318()), Math.abs(p.method_36455()) > 50,
+                max - 1, (a, b, c) -> diggable(world, p, new class_2338(a, b, c)));
     }
 
     private static void run() {
@@ -118,7 +150,11 @@ final class LiteMiner {
                     break;
                 }
                 class_2338 next = now.queue.poll();
-                if (now.world.method_8320(next).method_26204() == now.block) p.field_13974.method_14266(next);
+                boolean wanted = now.block == null ? diggable(now.world, p, next) : now.world.method_8320(next).method_26204() == now.block;
+                if (wanted && p.field_13974.method_14266(next)) {
+                    broken++;
+                    progressAt = System.currentTimeMillis();
+                }
             }
         } finally {
             abilities.field_7480 = invulnerable;
@@ -134,7 +170,8 @@ final class LiteMiner {
         enabled = mod.on("mine.on");
         hunger = mod.on("mine.hunger");
         limit = size();
-        if (!usable || !enabled || !mod.on("mine.outline") || !(mc.field_1765 instanceof class_3965 hit)
+        kind = shape();
+        if (!usable || !enabled || !(mc.field_1765 instanceof class_3965 hit)
                 || hit.method_17783() != class_239.class_240.field_1332) {
             clear();
             return;
@@ -147,22 +184,30 @@ final class LiteMiner {
             return;
         }
         long ms = System.currentTimeMillis();
-        if (pos.equals(origin) && computedFor == limit && ms - computedAt < 500) return;
+        int key = limit * 8 + kind;
+        if (pos.equals(origin) && computedFor == key && ms - computedAt < 250) return;
         origin = pos;
-        computedFor = limit;
+        computedFor = key;
         computedAt = ms;
-        class_2248 block = state.method_26204();
-        List<int[]> blocks = new ArrayList<>(Vein.flood(pos.method_10263(), pos.method_10264(), pos.method_10260(), limit - 1,
-                (x, y, z) -> mc.field_1687.method_8320(new class_2338(x, y, z)).method_26204() == block));
+        List<int[]> blocks = new ArrayList<>(targets(mc.field_1687, mc.field_1724, pos, state.method_26204(), kind, limit));
         blocks.add(new int[] { pos.method_10263(), pos.method_10264(), pos.method_10260() });
         found = blocks.size();
-        outline = Vein.edges(blocks);
+        outline = mod.on("mine.outline") ? Vein.edges(blocks) : List.of();
     }
 
     private static void clear() {
         outline = List.of();
         origin = null;
         found = 0;
+    }
+
+    /** Tulisan di bawah crosshair: rencana galian, atau kemajuannya saat sedang menggali. */
+    static String label(long now) {
+        if (!active()) return null;
+        if (now - progressAt < 1500) {
+            return broken < planned ? "Breaking " + broken + " / " + planned : "Broke " + broken + (broken == 1 ? " block" : " blocks");
+        }
+        return found > 0 ? found + (found == 1 ? " block" : " blocks") : null;
     }
 
     static void draw(class_4597 consumers, class_4587.class_4665 entry, class_243 camera) {

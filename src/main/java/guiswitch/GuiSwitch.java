@@ -183,6 +183,11 @@ public class GuiSwitch implements ClientModInitializer {
                         damage.draw(ctx, mc);
                     }
                     reveal(ctx, mc);
+                    String mining = LiteMiner.label(hitTime);
+                    if (mining != null && Cinema.amount() <= 0 && mc.field_1755 == null) {
+                        draw(ctx, mc.field_1772, mining, (ctx.method_51421() - mc.field_1772.method_1727(mining)) / 2,
+                                ctx.method_51443() / 2 + 12, WHITE);
+                    }
                 });
             } catch (Throwable t) {
                 broken = true;
