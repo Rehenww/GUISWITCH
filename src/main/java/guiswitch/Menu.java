@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Mine a whole vein of the same block",
-            "GuiSwitch 1.6.2" };
+            "GuiSwitch 1.7.0" };
     private static final String[][] ICONS = {
         { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
         { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
@@ -412,7 +412,7 @@ public class Menu extends BaseScreen {
                 text("M: open this menu", cx + 4, y + 60, 1, WHITE);
                 text("] : quick menu", cx + 4, y + 74, 1, WHITE);
                 text("Right Shift: show / hide HUD", cx + 4, y + 88, 1, WHITE);
-                text("N: toggle random blocks   B: LiteMiner", cx + 4, y + 102, 1, WHITE);
+                text("N: random blocks   B: LiteMiner   Z (hold): zoom", cx + 4, y + 102, 1, WHITE);
                 text("Keys can be changed in Options > Controls.", cx + 4, y + 122, 1, GREY);
                 text("Settings are saved automatically.", cx + 4, y + 134, 1, GREY);
                 break;
@@ -439,7 +439,7 @@ public class Menu extends BaseScreen {
         int col = (cw - 24) / 5;
         rh = 22;
         for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
-            module(i, cx + (i % 5) * (col + 6), y + (i / 5) * 20, col);
+            module(i, cx + (i % 5) * (col + 6), y + (i / 5) * 18, col);
         }
         int type = GuiSwitch.type();
         int fifth = (cw - 24) / 5;
@@ -823,12 +823,12 @@ public class Menu extends BaseScreen {
         String key = GuiSwitch.KEYS[i];
         boolean on = mod.on(key);
         int fill = on ? Ui.mix(CARD, Theme.accent(), 0.3f) : CARD;
-        if (over(x, y, w, 19)) fill = Ui.mix(fill, 0xFFFFFF, 0.08f);
-        Ui.smooth(ctx, x + off, y, w, 19, 6, a(fill));
-        if (on) Ui.smooth(ctx, x + off + 5, y + 16, w - 10, 2, 1, a(Theme.accent()));
+        if (over(x, y, w, 17)) fill = Ui.mix(fill, 0xFFFFFF, 0.08f);
+        Ui.smooth(ctx, x + off, y, w, 17, 6, a(fill));
+        if (on) Ui.smooth(ctx, x + off + 5, y + 14, w - 10, 2, 1, a(Theme.accent()));
         String s = fit(GuiSwitch.NAMES[i], w - 8);
-        text(s, x + off + (w - font.method_1727(s)) / 2f, y + 6, 1, on ? WHITE : 0xFF737B8C);
-        hit(x, y, w, 19, () -> {
+        text(s, x + off + (w - font.method_1727(s)) / 2f, y + 5, 1, on ? WHITE : 0xFF737B8C);
+        hit(x, y, w, 17, () -> {
             mod.flip(key);
             mod.save();
         });

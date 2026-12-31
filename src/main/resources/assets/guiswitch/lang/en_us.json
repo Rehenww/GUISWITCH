@@ -9,5 +9,6 @@
   "key.guiswitch.chat": "Show/Hide chat",
   "key.guiswitch.tab": "Pin tab list",
   "key.category.guiswitch.main": "GuiSwitch",
-  "key.guiswitch.liteminer": "Toggle LiteMiner"
+  "key.guiswitch.liteminer": "Toggle LiteMiner",
+  "key.guiswitch.zoom": "Zoom (hold)"
 }

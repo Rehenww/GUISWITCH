@@ -9,5 +9,6 @@
   "key.guiswitch.chat": "Show/Hide chat",
   "key.guiswitch.tab": "Pin tab list",
   "key.category.guiswitch.main": "GuiSwitch",
-  "key.guiswitch.liteminer": "Nyalakan/matikan LiteMiner"
+  "key.guiswitch.liteminer": "Nyalakan/matikan LiteMiner",
+  "key.guiswitch.zoom": "Zoom (tahan)"
 }

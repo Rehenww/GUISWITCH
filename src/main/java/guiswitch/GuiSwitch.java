@@ -15,11 +15,11 @@ public class GuiSwitch implements ClientModInitializer {
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
             "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
-            "info", "perf", "stats", "cooldown" };
+            "info", "perf", "stats", "cooldown", "light", "portal", "saturation" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
             "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint",
-            "Info card", "FPS card", "Session card", "Cooldowns" };
+            "Info card", "FPS card", "Session card", "Cooldowns", "Light level", "Portal coords", "Saturation" };
     static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only", "Neo" };
     static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4, NEO = 5;
 
@@ -89,6 +89,7 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 chatKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.chat", 72));
         class_304 tabKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.tab", 85));
         class_304 mineKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.liteminer", 66));
+        class_304 zoomKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.zoom", 90));
         LiteMiner.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
@@ -104,6 +105,7 @@ public class GuiSwitch implements ClientModInitializer {
                 auto.tick(client);
                 DamageFx.tick(client);
                 LiteMiner.tick(this, client);
+                Zoom.held = client.field_1724 != null && client.field_1755 == null && zoomKey.method_1434();
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -652,7 +654,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus
@@ -719,6 +721,9 @@ public class GuiSwitch implements ClientModInitializer {
             case "hunger": dx = sw * 80 / 100; dy = sh * 48 / 100; break;
             case "xp": dx = sw * 80 / 100; dy = sh * 54 / 100; break;
             case "ping": dx = sw * 80 / 100; dy = sh * 60 / 100; break;
+            case "light": dy = sh * 56 / 100; break;
+            case "portal": dy = sh * 62 / 100; break;
+            case "saturation": dy = sh * 88 / 100; break;
             case "cps": dx = neo ? sw / 2 + 98 : sw / 2 - 30; dy = neo ? sh - 20 : sh * 66 / 100; break;
             case "cooldown": dx = sw / 2 + 20; dy = sh / 2 - 17; break;
             case "waypoint": dx = sw * 80 / 100; dy = sh * 12 / 100; break;
@@ -800,6 +805,21 @@ public class GuiSwitch implements ClientModInitializer {
                 return effects(ctx, font, p, x, y);
             case "target":
                 return target(ctx, font, mc, x, y);
+            case "light": {
+                int level = mc.field_1687.method_8314(class_1944.field_9282, p.method_24515());
+                return textPill(ctx, font, level == 0 ? "Light 0 - mobs can spawn" : "Light " + level, x, y);
+            }
+            case "portal": {
+                String dim = mc.field_1687.method_27983().method_29177().toString();
+                boolean nether = dim.equals("minecraft:the_nether");
+                if (!nether && !dim.equals("minecraft:overworld")) return null;
+                double k = nether ? 8 : 0.125;
+                return textPill(ctx, font, (nether ? "Overworld " : "Nether ") + (int) Math.floor(p.method_23317() * k) + ", "
+                        + (int) Math.floor(p.method_23321() * k), x, y);
+            }
+            case "saturation":
+                return textPill(ctx, font, String.format(Locale.ROOT, "Food %d  Sat %.1f",
+                        p.method_7344().method_7586(), p.method_7344().method_7589()), x, y);
             case "count":
                 return total(ctx, font, p, x, y);
             case "slots": {

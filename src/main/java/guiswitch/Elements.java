@@ -70,7 +70,7 @@ public class Elements extends BaseScreen {
         button("< Prev", x + 10, bottom, 56, false, () -> page--);
         button("Next >", x + 70, bottom, 56, false, () -> page++);
         GuiSwitch.draw(ctx, font, (page + 1) + " / " + pages, x + 134, bottom + 4, GuiSwitch.WHITE);
-        String note = mod.on("combat.on") ? "Combat HUD is on" : "\"Combat\" needs Combat HUD on";
+        String note = mod.on("combat.on") ? "Combat HUD is on" : "\"Combat\" needs Combat HUD";
         GuiSwitch.draw(ctx, font, note, x + 180, bottom + 4, 0xFF9AA3B5);
         button("Done", x + W - 60, bottom, 50, true, this::method_25419);
         Compat.pop(ctx);

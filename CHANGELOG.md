@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- Zoom: hold Z for a smooth 4x zoom.
+- New HUD elements: Light level, Portal coords, Saturation (off by default).
+- Menu click sound is back to the 1.6.1 sound.
+
 ## 1.6.2
 
 - LiteMiner: break one block and the connected blocks of the same type follow (32 to 1024). Singleplayer or self-hosted worlds only.
