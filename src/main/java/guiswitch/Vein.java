@@ -69,35 +69,30 @@ final class Vein {
         return out;
     }
 
-    static final int VEIN = 0, TUNNEL_SMALL = 1, TUNNEL_BIG = 2, AREA = 3, STAIRS = 4;
+    static final int VEIN = 0, AREA = 1, TUNNEL = 2, STAIRS_UP = 3, STAIRS_DOWN = 4;
 
     /**
      * Bentuk galian selain urat, tanpa titik awal, urut dari yang terdekat. (fx, fz) arah hadap
      * mendatar, rise tinggi titik awal dari kaki pemain, flat berarti pemain menatap ke atas/bawah.
+     * AREA hanya satu lapis 3x3.
      */
     static List<int[]> shape(int kind, int x, int y, int z, int fx, int fz, int rise, boolean flat, int max, Match match) {
         List<int[]> out = new ArrayList<>();
         int sx = -fz, sz = fx; // arah samping
-        // tinggi terowongan disesuaikan supaya lantai tidak ikut tergali
-        int low = rise <= 0 ? 0 : -1;
-        int length = kind == AREA ? 1 : 64;
-        for (int d = 0; d < length && out.size() < max; d++) {
-            if (kind == AREA) {
-                for (int a = -1; a <= 1; a++) {
-                    for (int b = -1; b <= 1; b++) {
-                        int[] c = flat ? new int[] { x + a, y, z + b } : new int[] { x + sx * a, y + b, z + sz * a };
-                        add(out, c, x, y, z, max, match);
-                    }
+        if (kind == AREA) {
+            for (int a = -1; a <= 1; a++) {
+                for (int b = -1; b <= 1; b++) {
+                    int[] c = flat ? new int[] { x + a, y, z + b } : new int[] { x + sx * a, y + b, z + sz * a };
+                    add(out, c, x, y, z, max, match);
                 }
-            } else if (kind == TUNNEL_BIG) {
-                for (int h = low; h <= low + 2; h++) {
-                    for (int a = -1; a <= 1; a++) add(out, new int[] { x + fx * d + sx * a, y + h, z + fz * d + sz * a }, x, y, z, max, match);
-                }
-            } else {
-                int drop = kind == STAIRS ? d : 0, tall = kind == STAIRS ? 3 : 2;
-                int from = rise >= 1 ? -1 : 0;
-                for (int h = 0; h < tall; h++) add(out, new int[] { x + fx * d, y + from + h - drop, z + fz * d }, x, y, z, max, match);
             }
+            return out;
+        }
+        // tinggi disesuaikan supaya lantai tidak ikut tergali
+        int from = rise >= 1 ? -1 : 0, tall = kind == TUNNEL ? 2 : 3;
+        for (int d = 0; d < 64 && out.size() < max; d++) {
+            int step = kind == STAIRS_UP ? d : kind == STAIRS_DOWN ? -d : 0;
+            for (int h = 0; h < tall; h++) add(out, new int[] { x + fx * d, y + from + h + step, z + fz * d }, x, y, z, max, match);
         }
         return out;
     }

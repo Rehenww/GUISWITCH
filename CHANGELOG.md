@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0
+
+- Minimap redrawn: biome colors, terrain relief, water depth, smooth ring, compass letters, waypoint pins, biome name.
+- World map redrawn: smooth zoom, info card, compass, scale bar, waypoint list, pulsing player marker.
+- LiteMiner shapes: Shapeless, 3x3 (one layer), Tunnel 1x2, Stairs Up, Stairs Down. Hold B and scroll to switch.
+- LiteMiner "Hold to mine" mode and a new panel under the crosshair.
+- Pets, hats and wings rebuilt with smooth rounded shapes; pets blink and face you in first person.
+
 ## 1.10.0
 
 - Minimap: round or square, rotates with view, mobs, players and waypoints, coordinates, three sizes and zooms.

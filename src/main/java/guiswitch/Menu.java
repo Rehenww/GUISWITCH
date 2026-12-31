@@ -23,8 +23,8 @@ public class Menu extends BaseScreen {
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
-            "Vein, tunnels, area and stairs",
-            "GuiSwitch 1.10.0", "Minimap and world map" };
+            "Shapeless, 3x3, tunnel and stairs",
+            "GuiSwitch 1.11.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya tab di atas. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, ABOUT = 19;
@@ -539,17 +539,14 @@ public class Menu extends BaseScreen {
         }
     }
 
-    // gambar kecil tiap bentuk, 7x7
-    private static final String[][] SHAPE_ART = {
-        { ".##....", ".###...", "..##...", "..###..", "...##..", "...###.", "....##." },
-        { ".......", "..###..", "..###..", "..###..", "..###..", "..###..", "..###.." },
-        { "#######", "#######", "##...##", "##...##", "##...##", "#######", "#######" },
-        { "##.##.#", "##.##.#", ".......", "##.##.#", "##.##.#", ".......", "##.##.#" },
-        { "##.....", "##.....", "..##...", "..##...", "....##.", "....##.", "......#" } };
-
     private void minePage(int cx, int right, int two, int cw, int y) {
-        toggle("LiteMiner (B key)", "mine.on", cx, y, cw);
-        text("Shape", cx + 4, y + 33, 1, GREY);
+        toggle("LiteMiner (B key)", "mine.on", cx, y, (cw - 6) / 2);
+        cycle("B key", LiteMiner.holdMode() ? "Hold to mine" : "On / off", right, y, two,
+                () -> {
+                    mod.flip("mine.hold");
+                    mod.save();
+                });
+        text("Shape (hold B and scroll to switch)", cx + 4, y + 33, 1, GREY);
         int count = LiteMiner.SHAPES.length, w = (cw - 6 * (count - 1)) / count, chosen = LiteMiner.shape();
         for (int i = 0; i < count; i++) {
             int n = i, x = cx + i * (w + 6), top = y + 44;
@@ -558,7 +555,7 @@ public class Menu extends BaseScreen {
             if (on) Ui.smooth(ctx, x + 10, top + 51, w - 20, 2, 1, a(Theme.accent()));
             for (int r = 0; r < 7; r++) {
                 for (int c = 0; c < 7; c++) {
-                    if (SHAPE_ART[i][r].charAt(c) != '#') continue;
+                    if (LiteMiner.ART[i][r].charAt(c) != '#') continue;
                     int px = x + w / 2 - 14 + c * 4, py = top + 6 + r * 4;
                     ctx.method_25294(px, py, px + 3, py + 3, a(on ? Theme.accent() : GREY));
                 }
@@ -567,7 +564,7 @@ public class Menu extends BaseScreen {
             text(name, x + (w - font.method_1727(name)) / 2f, top + 39, 1, on ? WHITE : 0xFFB9C0CE);
             hit(x, top, w, 54, () -> mod.set("mine.shape", n));
         }
-        text(chosen == Vein.AREA ? "Area 3x3 always breaks up to 9 blocks" : "Max blocks", cx + 4, y + 106, 1, GREY);
+        text(chosen == Vein.AREA ? "3x3 breaks one layer: 9 blocks" : "Max blocks", cx + 4, y + 106, 1, GREY);
         int sw = (cw - 6 * (LiteMiner.SIZES.length - 1)) / LiteMiner.SIZES.length, now = LiteMiner.size();
         for (int i = 0; i < LiteMiner.SIZES.length; i++) {
             int n = LiteMiner.SIZES[i];
@@ -755,7 +752,7 @@ public class Menu extends BaseScreen {
             { "Waypoint markers on screen", WAYPOINTS, "wp.markers" }, { "Waypoint light beam", WAYPOINTS, "wp.beam" },
             { "Waypoints on compass", WAYPOINTS, "wp.compass" }, { "Save death point", WAYPOINTS, "wp.death" },
             { "LiteMiner", MINE, "mine.on", "vein veinmine tambang ore tree" },
-            { "LiteMiner shape", MINE, null, "tunnel area stairs vein" },
+            { "LiteMiner shape", MINE, null, "tunnel 3x3 stairs shapeless vein hold scroll" },
             { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
             { "Menu style", 0, null, "sidebar tabs folders rail layout" }, { "Favorite pages", 0, null, "star pin" },
             { "Minimap", MAP, "minimap", "peta map radar" }, { "World map", MAP, null, "peta besar" },

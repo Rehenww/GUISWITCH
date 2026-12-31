@@ -1,6 +1,7 @@
 package guiswitch;
 
 import java.util.Arrays;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.*;
@@ -11,9 +12,9 @@ final class Maps {
     static final String[] SIZE_NAMES = { "Small", "Medium", "Large" };
     static final double[] ZOOMS = { 0.5, 1, 2 };
     static final String[] ZOOM_NAMES = { "Far", "Normal", "Near" };
-    static final int EMPTY = 0xD0101216;
+    static final int EMPTY = 0xFF14171F;
 
-    private static final int RADIUS = 7, PER_TICK = 3;
+    private static final int RADIUS = 12, PER_TICK = 4, MARGIN = 4;
     private static final int[][] RING = ring();
 
     private static Atlas atlas;
@@ -74,7 +75,9 @@ final class Maps {
             scan(mc, p, cx, cz, cave);
             for (int n = 0; n < PER_TICK; n++) {
                 int[] c = RING[next];
-                next = (next + 1) % RING.length;
+                // sejauh jarak pandang saja; lebih jauh belum dikirim ke klien
+                int far = Math.max(4, Math.min(RADIUS, mc.field_1690.method_38521()));
+                next = c[0] * c[0] + c[1] * c[1] > far * far ? 0 : (next + 1) % RING.length;
                 scan(mc, p, cx + c[0], cz + c[1], cave);
             }
             if (++ticks % 600 == 0) save();
@@ -85,27 +88,56 @@ final class Maps {
     }
 
     private static void scan(class_310 mc, class_746 p, int cx, int cz, boolean cave) {
-        class_1937 world = mc.field_1687;
+        class_638 world = mc.field_1687;
         if (!world.method_8393(cx, cz)) return;
         int[] colors = new int[256], north = new int[16];
         class_2338.class_2339 at = new class_2338.class_2339();
         int feet = (int) Math.floor(p.method_23318());
-        boolean above = world.method_8393(cx, cz - 1);
+        boolean above = !cave && world.method_8393(cx, cz - 1), left = !cave && world.method_8393(cx - 1, cz);
         for (int x = 0; x < 16; x++) {
-            north[x] = !cave && above ? world.method_8624(class_2902.class_2903.field_13202, cx * 16 + x, cz * 16 - 1) : Integer.MIN_VALUE;
+            north[x] = above ? world.method_8624(class_2902.class_2903.field_13202, cx * 16 + x, cz * 16 - 1) : Integer.MIN_VALUE;
         }
         for (int z = 0; z < 16; z++) {
+            int west = left ? world.method_8624(class_2902.class_2903.field_13202, cx * 16 - 1, cz * 16 + z) : Integer.MIN_VALUE;
             for (int x = 0; x < 16; x++) {
                 int bx = cx * 16 + x, bz = cz * 16 + z;
                 int top = cave ? floor(world, at, bx, feet, bz) : world.method_8624(class_2902.class_2903.field_13202, bx, bz);
                 int color = 0, y = top - 1;
+                boolean wet = false;
                 // blok tanpa warna peta (kaca, obor) dilewati ke bawahnya
                 for (int down = 0; down < 6 && color == 0; down++, y--) {
                     at.method_10103(bx, y, bz);
-                    color = world.method_8320(at).method_26205(world, at).field_16011;
+                    class_2680 state = world.method_8320(at);
+                    color = state.method_26205(world, at).field_16011;
+                    wet = !state.method_26227().method_15769();
                 }
-                if (color != 0) colors[z * 16 + x] = shade(color, north[x] == Integer.MIN_VALUE ? top : north[x], top);
+                if (color != 0) {
+                    int h = top, n = north[x] == Integer.MIN_VALUE ? top : north[x], w = west == Integer.MIN_VALUE ? top : west;
+                    double grain = 0.07;
+                    if (wet && color == 0x4040FF) {
+                        int tint = class_1163.method_4963(world, at), depth = 0, under = 0x8C7E62;
+                        for (int dy = y; dy > y - 14; dy--, depth++) {
+                            at.method_10103(bx, dy, bz);
+                            class_2680 below = world.method_8320(at);
+                            if (below.method_26227().method_15769()) {
+                                int bed = below.method_26205(world, at).field_16011;
+                                if (bed != 0) under = bed;
+                                break;
+                            }
+                        }
+                        colors[z * 16 + x] = MapArt.terrain(MapArt.water(under, tint, depth), 64, 64, 64, bx, bz, 0.03);
+                    } else {
+                        if (color == 0x7FB238) {
+                            color = Mesh.shade(class_1163.method_4962(world, at), 0.86) & 0xFFFFFF;
+                        } else if (color == 0x007C00) { // daun dan tanaman, dibuat lebih pekat dan berbintik
+                            color = Mesh.shade(class_1163.method_4966(world, at), 0.66) & 0xFFFFFF;
+                            grain = 0.3;
+                        }
+                        colors[z * 16 + x] = MapArt.terrain(color, h, n, w, bx, bz, grain);
+                    }
+                }
                 north[x] = cave ? Integer.MIN_VALUE : top;
+                west = cave ? Integer.MIN_VALUE : top;
             }
         }
         atlas.put(cx, cz, colors);
@@ -121,12 +153,6 @@ final class Maps {
             else if (air) return y + 1;
         }
         return air ? feet - 40 : feet + 4; // tertutup batu: tampilkan batunya
-    }
-
-    /** Lebih tinggi dari tetangga utara lebih terang, lebih rendah lebih gelap. */
-    static int shade(int rgb, int north, int here) {
-        int k = here > north ? 255 : here == north ? 222 : 182;
-        return 0xFF000000 | (rgb >> 16 & 255) * k / 255 << 16 | (rgb >> 8 & 255) * k / 255 << 8 | (rgb & 255) * k / 255;
     }
 
     // ---------- gambar ----------
@@ -148,34 +174,37 @@ final class Maps {
         double scale = zoom(mod), px = p.method_23317(), pz = p.method_23321();
         double angle = turn ? Math.toRadians(p.method_36454() + 180) : 0;
         int cx = x + size / 2, cy = y + size / 2;
-        frame(ctx, x, y, size, round);
         if (atlas != null) {
-            mini.show(ctx, mc, x, y, size, size, atlas, px, pz, scale, angle, round);
+            int side = (size + MARGIN * 2) * 2, accent = Theme.accent(); // dua kali lebih rapat supaya halus
+            Compat.push(ctx);
+            Compat.translate(ctx, x - MARGIN, y - MARGIN);
+            Compat.scale(ctx, 0.5f, 0.5f);
+            mini.show(ctx, mc, 0, 0, side, side, atlas, px, pz, scale * 2, angle, (round ? 1 : 2) * 31L + accent,
+                    pixels -> MapArt.frame(pixels, side, MARGIN * 2, round, accent));
+            Compat.pop(ctx);
         }
-        float limit = size / 2f - 3;
+        float limit = size / 2f - 5;
         if (mod.on("map.entities")) entities(ctx, mc, p, cx, cy, scale, angle, limit, round);
         waypoints(ctx, mc, mod, p, cx, cy, scale, angle, limit, limit, round);
         arrow(ctx, cx, cy, turn ? 180 : p.method_36454());
-        double[] n = Atlas.project(0, -1, limit - 3, angle); // huruf N selalu menunjuk utara
-        double k = round ? 1 : 1 / Math.max(Math.abs(n[0]), Math.abs(n[1])) * (limit - 3);
-        GuiSwitch.draw(ctx, font, "N", cx + (int) Math.round(n[0] * k) - 2, cy + (int) Math.round(n[1] * k) - 4, GuiSwitch.WHITE);
-        if (!coords) return new int[] { size, size };
-        String text = (int) Math.floor(px) + ", " + (int) Math.floor(p.method_23318()) + ", " + (int) Math.floor(pz);
-        int w = font.method_1727(text) + 8;
-        GuiSwitch.box(ctx, cx - w / 2, y + size + 3, w, 13, 6, 1);
-        GuiSwitch.draw(ctx, font, text, cx - w / 2 + 4, y + size + 5, GuiSwitch.WHITE);
-        return new int[] { size, size + 16 };
-    }
-
-    private static void frame(class_332 ctx, int x, int y, int size, boolean round) {
-        int edge = Ui.alpha(Theme.accent(), GuiSwitch.fade());
-        if (round) {
-            Ui.round(ctx, x - 2, y - 2, size + 4, size + 4, size / 2 + 2, edge);
-            Ui.round(ctx, x, y, size, size, size / 2, EMPTY);
-        } else {
-            ctx.method_25294(x - 2, y - 2, x + size + 2, y + size + 2, edge);
-            ctx.method_25294(x, y, x + size, y + size, 0xFF101216);
+        String[] letters = { "N", "E", "S", "W" };
+        for (int i = 0; i < 4; i++) {
+            double[] d = Atlas.project(i == 1 ? 1 : i == 3 ? -1 : 0, i == 0 ? -1 : i == 2 ? 1 : 0, 1, angle);
+            double reach = size / 2.0 + 1, k = round ? reach : reach / Math.max(Math.abs(d[0]), Math.abs(d[1]));
+            int lx = cx + (int) Math.round(d[0] * k), ly = cy + (int) Math.round(d[1] * k);
+            Ui.smooth(ctx, lx - 5, ly - 5, 11, 11, 5, i == 0 ? 0xFFE0394B : 0xF00C0E14);
+            ctx.method_27535(font, class_2561.method_43470(letters[i]), lx - 2, ly - 3, 0xFFFFFFFF);
         }
+        if (!coords) return new int[] { size, size };
+        String at = (int) Math.floor(px) + "  " + (int) Math.floor(p.method_23318()) + "  " + (int) Math.floor(pz);
+        String biome = GuiSwitch.biomeName(mc, p);
+        int lines = biome == null ? 1 : 2;
+        int w = Math.max(font.method_1727(at), biome == null ? 0 : font.method_1727(biome)) + 12, h = 4 + lines * 10;
+        int left = Math.max(1, Math.min(cx - w / 2, ctx.method_51421() - w - 1));
+        GuiSwitch.box(ctx, left, y + size + 8, w, h, 6, 1);
+        GuiSwitch.draw(ctx, font, at, left + (w - font.method_1727(at)) / 2, y + size + 11, GuiSwitch.WHITE);
+        if (biome != null) GuiSwitch.draw(ctx, font, biome, left + (w - font.method_1727(biome)) / 2, y + size + 21, 0xFFA8B3C7);
+        return new int[] { size, size + 8 + h };
     }
 
     private static void entities(class_332 ctx, class_310 mc, class_746 p, int cx, int cy, double scale, double angle,
@@ -195,9 +224,27 @@ final class Maps {
         }
     }
 
+    /** Titik bulat halus bergaris tepi gelap. */
     static void dot(class_332 ctx, int x, int y, int color) {
-        ctx.method_25294(x - 2, y - 2, x + 2, y + 2, 0xC0000000);
-        ctx.method_25294(x - 1, y - 1, x + 1, y + 1, color);
+        Ui.smooth(ctx, x - 3, y - 3, 6, 6, 3, 0xE00C0E14);
+        Ui.smooth(ctx, x - 2, y - 2, 4, 4, 2, color);
+    }
+
+    /** Penanda waypoint: kepala bulat dengan ujung runcing di titiknya. */
+    static void pin(class_332 ctx, int x, int y, int color) {
+        Compat.push(ctx);
+        Compat.translate(ctx, x, y);
+        Compat.scale(ctx, 0.5f, 0.5f);
+        for (int pass = 0; pass < 2; pass++) {
+            int c = pass == 0 ? 0xF00C0E14 : color, grow = pass == 0 ? 2 : 0;
+            Ui.round(ctx, -7 - grow, -19 - grow, 14 + grow * 2, 14 + grow * 2, 7 + grow, c);
+            for (int i = 0; i < 6 + grow; i++) {
+                int half = Math.max(0, 5 + grow - i);
+                ctx.method_25294(-half, -7 + i, half + 1, -6 + i, c);
+            }
+        }
+        Ui.round(ctx, -3, -15, 6, 6, 3, 0xFFFFFFFF);
+        Compat.pop(ctx);
     }
 
     /** Waypoint di peta; yang di luar tepi ditempel ke tepi supaya arahnya kelihatan. */
@@ -219,29 +266,34 @@ final class Maps {
                 at[0] /= over;
                 at[1] /= over;
             }
-            int x = cx + (int) Math.round(at[0]), y = cy + (int) Math.round(at[1]);
-            for (int i = -3; i <= 3; i++) {
-                int half = 3 - Math.abs(i);
-                ctx.method_25294(x - half, y + i, x + half + 1, y + i + 1, Waypoints.tint(w));
-            }
+            pin(ctx, cx + (int) Math.round(at[0]), cy + (int) Math.round(at[1]), Waypoints.tint(w));
         }
     }
 
-    /** Panah pemain; yaw 180 menunjuk ke atas (utara). */
+    /** Panah pemain; yaw 180 menunjuk ke atas (utara). Digambar dua kali lebih rapat. */
     static void arrow(class_332 ctx, int cx, int cy, float yaw) {
         double a = Math.toRadians(yaw), fx = -Math.sin(a), fz = Math.cos(a);
+        Compat.push(ctx);
+        Compat.translate(ctx, cx, cy);
+        Compat.scale(ctx, 0.5f, 0.5f);
         for (int pass = 0; pass < 2; pass++) {
-            for (int y = -7; y <= 7; y++) {
-                for (int x = -7; x <= 7; x++) {
+            double grow = pass == 0 ? 2.2 : 0;
+            int color = pass == 0 ? 0xF00C0E14 : 0xFFFFFFFF;
+            for (int y = -14; y <= 14; y++) {
+                int from = 99;
+                for (int x = -14; x <= 15; x++) {
                     double along = x * fx + y * fz, side = Math.abs(x * fz - y * fx);
-                    double grow = pass == 0 ? 1 : 0;
-                    if (along <= 5 + grow && along >= -4 - grow && side <= (5 - along) * 0.45 + grow
-                            && (along > -2 - grow || side >= -2 - along - grow)) {
-                        ctx.method_25294(cx + x, cy + y, cx + x + 1, cy + y + 1, pass == 0 ? 0xE0000000 : 0xFFFFFFFF);
+                    boolean in = x <= 14 && along <= 10 + grow && along >= -8 - grow && side <= (10 - along) * 0.48 + grow
+                            && side >= -3.5 - along - grow;
+                    if (in && from == 99) from = x;
+                    if (!in && from != 99) {
+                        ctx.method_25294(from, y, x, y + 1, color);
+                        from = 99;
                     }
                 }
             }
         }
+        Compat.pop(ctx);
     }
 
     /** Satu tekstur dinamis; digambar ulang hanya kalau pandangannya berubah. */
@@ -258,7 +310,7 @@ final class Maps {
         }
 
         void show(class_332 ctx, class_310 mc, int x, int y, int w, int h, Atlas source, double cx, double cz, double scale,
-                double angle, boolean round) {
+                double angle, long look, Consumer<int[]> finish) {
             boolean fresh = texture == null || width != w || height != h;
             if (fresh) {
                 close(mc);
@@ -270,13 +322,14 @@ final class Maps {
                 mc.method_1531().method_4616(id, texture);
             }
             long view = Arrays.hashCode(new double[] { Math.floor(cx * scale), Math.floor(cz * scale), scale,
-                    Math.round(angle * 40), round ? 1 : 0, System.identityHashCode(source) });
+                    Math.round(angle * 40), look, System.identityHashCode(source) });
             long ms = System.currentTimeMillis();
             // bergerak: paling cepat tiap 50 ms; diam: segarkan tiap setengah detik
             if (fresh || view != key && ms - at >= 50 || ms - at >= 500) {
                 key = view;
                 at = ms;
-                source.render(pixels, w, h, cx, cz, scale, angle, round, 0xFF101216);
+                source.render(pixels, w, h, cx, cz, scale, angle, false, EMPTY);
+                if (finish != null) finish.accept(pixels);
                 Compat.upload(texture, pixels, w, h);
             }
             Compat.image(ctx, id, x, y, w, h);

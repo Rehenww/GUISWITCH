@@ -94,8 +94,11 @@ final class Atlas {
                     out[py * w + px] = 0;
                     continue;
                 }
-                int color = get((int) Math.floor(cx + dx * cos - dy * sin), (int) Math.floor(cz + dx * sin + dy * cos));
-                out[py * w + px] = color == 0 ? empty : color;
+                int bx = (int) Math.floor(cx + dx * cos - dy * sin), bz = (int) Math.floor(cz + dx * sin + dy * cos);
+                int color = get(bx, bz);
+                // tempat asing: kisi samar tiap 64 blok supaya geserannya terasa
+                if (color == 0) color = (bx & 63) == 0 || (bz & 63) == 0 ? empty + 0x0C0C10 : empty;
+                out[py * w + px] = color;
             }
         }
     }

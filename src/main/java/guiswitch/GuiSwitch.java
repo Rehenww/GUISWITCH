@@ -118,9 +118,9 @@ public class GuiSwitch implements ClientModInitializer {
                     save();
                 }
             }
-            while (mineKey.method_1436()) {
-                if (client.field_1724 != null) LiteMiner.toggle();
-            }
+            int minePresses = 0;
+            while (mineKey.method_1436()) minePresses++;
+            LiteMiner.key(this, client, mineKey.method_1434(), minePresses);
             while (mapKey.method_1436()) {
                 if (client.field_1724 != null) client.method_1507(new MapScreen(this));
             }
@@ -189,11 +189,7 @@ public class GuiSwitch implements ClientModInitializer {
                         damage.draw(ctx, mc);
                     }
                     reveal(ctx, mc);
-                    String mining = LiteMiner.label(hitTime);
-                    if (mining != null && Cinema.amount() <= 0 && mc.field_1755 == null) {
-                        draw(ctx, mc.field_1772, mining, (ctx.method_51421() - mc.field_1772.method_1727(mining)) / 2,
-                                ctx.method_51443() / 2 + 12, WHITE);
-                    }
+                    if (Cinema.amount() <= 0 && mc.field_1755 == null) LiteMiner.hud(ctx, mc.field_1772, hitTime);
                 });
             } catch (Throwable t) {
                 broken = true;
@@ -675,7 +671,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "mine.hold", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus

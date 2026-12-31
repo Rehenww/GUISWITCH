@@ -14,7 +14,7 @@ final class LiteMiner {
     private LiteMiner() {}
 
     static final int[] SIZES = { 32, 64, 128, 256, 512, 1024 };
-    static final String[] SHAPES = { "Vein", "Tunnel 1x2", "Tunnel 3x3", "Area 3x3", "Stairs" };
+    static final String[] SHAPES = { "Shapeless", "3x3", "Tunnel 1x2", "Stairs Up", "Stairs Down" };
 
     static final String[] COLORS = { "Theme", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "Rainbow" };
     private static final int[] RGB = { 0, 0xFFFFFF, 0xFF4D4D, 0xFF9F40, 0xFFE14D, 0x55E06A, 0x3FE0F0, 0x4D8CFF, 0xB070FF, 0xFF70C0, 0 };
@@ -93,6 +93,50 @@ final class LiteMiner {
         if (mc.field_1724 == null) return;
         if (on && !mc.method_1496()) mod.island.notice("LiteMiner unavailable here", "Singleplayer worlds only");
         else mod.island.notice("LiteMiner " + (on ? "ON" : "OFF"), on ? SHAPES[shape()] + ", up to " + size() : "Mining as normal");
+    }
+
+    private static boolean wasDown, scrolled;
+    private static int lastSlot = -1;
+
+    /** Mode tahan: aktif hanya selama tombol ditekan. */
+    static boolean holdMode() {
+        GuiSwitch mod = GuiSwitch.instance;
+        return mod != null && mod.on("mine.hold");
+    }
+
+    /**
+     * Tombol LiteMiner tiap tick. Sambil ditahan, scroll hotbar mengganti bentuk (slot tidak ikut pindah).
+     * Mode biasa: nyala/mati saat tombol dilepas, kecuali tadi dipakai untuk scroll.
+     */
+    static void key(GuiSwitch mod, class_310 mc, boolean down, int presses) {
+        if (mc.field_1724 == null || mc.field_1755 != null) {
+            wasDown = false;
+            lastSlot = -1;
+            return;
+        }
+        class_1661 inv = mc.field_1724.method_31548();
+        int slot = Compat.slot(inv);
+        if (down && lastSlot >= 0 && slot != lastSlot) {
+            int step = Math.floorMod(slot - lastSlot, 9);
+            if (step == 1 || step == 8) {
+                Compat.slot(inv, lastSlot);
+                cycle(mod, step == 1 ? 1 : -1);
+                scrolled = true;
+                slot = lastSlot;
+            }
+        }
+        lastSlot = slot;
+        // ketukan yang selesai dalam satu tick tidak pernah terlihat "ditekan"
+        boolean tapped = !down && !wasDown && presses > 0;
+        if (!holdMode() && (tapped || !down && wasDown && !scrolled)) toggle();
+        if (!down) scrolled = false;
+        wasDown = down;
+    }
+
+    private static void cycle(GuiSwitch mod, int step) {
+        mod.set("mine.shape", Math.floorMod(shape() + step, SHAPES.length));
+        found = 0;
+        origin = null;
     }
 
     static void register() {
@@ -187,7 +231,7 @@ final class LiteMiner {
     static void tick(GuiSwitch mod, class_310 mc) {
         boolean usable = mc.field_1724 != null && mc.field_1687 != null && mc.method_1496();
         owner = usable ? mc.field_1724.method_5667() : null;
-        enabled = mod.on("mine.on");
+        enabled = holdMode() ? wasDown : mod.on("mine.on");
         hunger = mod.on("mine.hunger");
         limit = size();
         kind = shape();
@@ -229,6 +273,33 @@ final class LiteMiner {
         }
         return found > 0 ? found + (found == 1 ? " block" : " blocks") : null;
     }
+
+    /** Panel kecil di bawah crosshair: gambar bentuk, namanya, jumlah blok, dan kemajuan. */
+    static void hud(class_332 ctx, class_327 font, long now) {
+        String count = label(now);
+        if (count == null) return;
+        int shape = shape(), color = 0xFF000000 | color(GuiSwitch.instance.number("mine.color", 0), now);
+        boolean busy = now - progressAt < 1500;
+        int w = Math.max(font.method_1727(SHAPES[shape]), font.method_1727(count)) + 32;
+        int x = ctx.method_51421() / 2 - w / 2, y = ctx.method_51443() / 2 + 11;
+        Ui.smooth(ctx, x, y, w, 24, 6, 0xC0101218);
+        for (int r = 0; r < 7; r++) {
+            for (int c = 0; c < 7; c++) {
+                if (ART[shape][r].charAt(c) == '#') ctx.method_25294(x + 5 + c * 2, y + 5 + r * 2, x + 7 + c * 2, y + 7 + r * 2, color);
+            }
+        }
+        ctx.method_27535(font, class_2561.method_43470(SHAPES[shape]), x + 24, y + 3, 0xFFFFFFFF);
+        ctx.method_27535(font, class_2561.method_43470(count), x + 24, y + 13, 0xFFB9C0CE);
+        if (busy && planned > 0) ctx.method_25294(x + 4, y + 22, x + 4 + (w - 8) * Math.min(broken, planned) / planned, y + 23, color);
+    }
+
+    /** Gambar kecil tiap bentuk, 7x7. */
+    static final String[][] ART = {
+        { ".##....", ".###...", "..##...", "..###..", "...##..", "...###.", "....##." },
+        { "##.##.#", "##.##.#", ".......", "##.##.#", "##.##.#", ".......", "##.##.#" },
+        { ".......", "..###..", "..###..", "..###..", "..###..", "..###..", "..###.." },
+        { ".....##", ".....##", "...##..", "...##..", ".##....", ".##....", "#......" },
+        { "##.....", "##.....", "..##...", "..##...", "....##.", "....##.", "......#" } };
 
     static void draw(class_4597 consumers, class_4587.class_4665 entry, class_243 camera) {
         if (outline.isEmpty() || Cinema.active()) return;

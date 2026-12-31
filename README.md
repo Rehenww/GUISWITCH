@@ -50,6 +50,6 @@ All rights reserved.
 
 Minimap and world map (key J): explored places are saved in `config/guiswitch-map`.
 
-LiteMiner (key B): vein, tunnel, area and stairs mining for singleplayer worlds, up to 1024 blocks, with outline preview.
+LiteMiner (key B): shapeless, 3x3, 1x2 tunnel and stairs mining for singleplayer worlds, up to 1024 blocks, with outline preview. Hold B and scroll to change shape.
 
 HUD elements for light level, portal coordinates and saturation.
