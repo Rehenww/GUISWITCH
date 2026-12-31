@@ -50,4 +50,4 @@ All rights reserved.
 
 LiteMiner (key B): vein mining for singleplayer worlds, up to 1024 blocks, with outline preview.
 
-Zoom (hold Z) and HUD elements for light level, portal coordinates and saturation.
+HUD elements for light level, portal coordinates and saturation.

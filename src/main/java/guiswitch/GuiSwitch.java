@@ -15,11 +15,11 @@ public class GuiSwitch implements ClientModInitializer {
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
             "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
-            "info", "perf", "stats", "cooldown", "light", "portal", "saturation" };
+            "info", "perf", "stats", "cooldown", "light", "portal", "saturation", "arrows", "stopwatch" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
             "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint",
-            "Info card", "FPS card", "Session card", "Cooldowns", "Light level", "Portal coords", "Saturation" };
+            "Info card", "FPS card", "Session card", "Cooldowns", "Light level", "Portal coords", "Saturation", "Arrows", "Stopwatch" };
     static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only", "Neo" };
     static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4, NEO = 5;
 
@@ -89,7 +89,7 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 chatKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.chat", 72));
         class_304 tabKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.tab", 85));
         class_304 mineKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.liteminer", 66));
-        class_304 zoomKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.zoom", 90));
+        class_304 watchKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.stopwatch", 86));
         LiteMiner.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
@@ -105,9 +105,15 @@ public class GuiSwitch implements ClientModInitializer {
                 auto.tick(client);
                 DamageFx.tick(client);
                 LiteMiner.tick(this, client);
-                Zoom.held = client.field_1724 != null && client.field_1755 == null && zoomKey.method_1434();
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
+            }
+            while (watchKey.method_1436()) {
+                if (client.field_1724 != null) {
+                    Stopwatch.press(System.currentTimeMillis());
+                    put("stopwatch", "true");
+                    save();
+                }
             }
             while (mineKey.method_1436()) {
                 if (client.field_1724 != null) LiteMiner.toggle();
@@ -379,6 +385,10 @@ public class GuiSwitch implements ClientModInitializer {
             default:
                 return null;
         }
+    }
+
+    private static boolean shooter(class_1799 s) {
+        return s.method_7909() instanceof class_1753 || s.method_7909() instanceof class_1764;
     }
 
     private static String stamp(class_1799 s) {
@@ -654,7 +664,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus
@@ -722,6 +732,8 @@ public class GuiSwitch implements ClientModInitializer {
             case "xp": dx = sw * 80 / 100; dy = sh * 54 / 100; break;
             case "ping": dx = sw * 80 / 100; dy = sh * 60 / 100; break;
             case "light": dy = sh * 56 / 100; break;
+            case "arrows": dx = sw / 2 + 12; dy = sh / 2 + 10; break;
+            case "stopwatch": dx = sw / 2 - 30; dy = sh * 16 / 100; break;
             case "portal": dy = sh * 62 / 100; break;
             case "saturation": dy = sh * 88 / 100; break;
             case "cps": dx = neo ? sw / 2 + 98 : sw / 2 - 30; dy = neo ? sh - 20 : sh * 66 / 100; break;
@@ -820,6 +832,18 @@ public class GuiSwitch implements ClientModInitializer {
             case "saturation":
                 return textPill(ctx, font, String.format(Locale.ROOT, "Food %d  Sat %.1f",
                         p.method_7344().method_7586(), p.method_7344().method_7589()), x, y);
+            case "arrows": {
+                if (!shooter(p.method_6047()) && !shooter(p.method_6079())) return null;
+                int arrows = 0;
+                class_1661 inv = p.method_31548();
+                for (int i = 0; i < inv.method_5439(); i++) {
+                    class_1799 s = inv.method_5438(i);
+                    if (s.method_7909() instanceof class_1744) arrows += s.method_7947();
+                }
+                return textPill(ctx, font, "Arrows: " + arrows, x, y);
+            }
+            case "stopwatch":
+                return textPill(ctx, font, Stopwatch.text(System.currentTimeMillis()), x, y);
             case "count":
                 return total(ctx, font, p, x, y);
             case "slots": {

@@ -10,7 +10,7 @@ import net.minecraft.*;
 public class Menu extends BaseScreen {
     private static final int V = 360, GREY = 0xFF8D95A6, WHITE = 0xFFF2F4F8;
     private static int CARD = 0xFF1E212A, HOVER = 0xFF292E3A, OFF = 0xFF3A404E, SIDE = 0xFF0E1014;
-    private static final int WIN_Y = 14, WIN_H = 332, NAV = 136;
+    private static final int WIN_Y = 14, WIN_H = 332;
     private int winX, winW;
     static final int HUD = 1, ISLAND = 2, NOTIFICATIONS = 3, THEMES = 4, COLORS = 5, CROSSHAIR = 6, SOUND = 7,
             PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17, MINE = 18;
@@ -24,27 +24,19 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Mine a whole vein of the same block",
-            "GuiSwitch 1.7.0" };
+            "GuiSwitch 1.8.0" };
+    /** Gaya menu yang bisa dipilih pemain; bawaannya tab di atas. */
+    static final String[] STYLES = { "Folders", "Icon rail", "Top tabs" };
+    private static final int FOLDERS = 0, RAIL = 1, TABS = 2, ABOUT = 19;
+    private static final String[] GROUPS = { "Home", "HUD", "Style", "World", "Tools" };
+    private static final int[][] MEMBERS = { { 0, PROFILES, STATS, ABOUT }, { HUD, ISLAND, NOTIFICATIONS, AUTO, CHAT },
+            { THEMES, COLORS, CROSSHAIR, EFFECTS, SOUND }, { SKY, WAYPOINTS, SCANNER, DAMAGE }, { MINE, EXTRAS } };
     private static final String[][] ICONS = {
-        { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
-        { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
-        { ".......", ".#####.", "#######", "#######", ".#####.", ".......", "..###.." },
-        { "..###..", ".#####.", "##.#.##", "#######", "###.###", ".##....", "..###.." },
-        { "...#...", "..###..", ".#####.", "#######", "#######", ".#####.", "..###.." },
-        { "...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..." },
-        { "##...##", "##...##", ".......", ".......", ".......", "##...##", "##...##" },
-        { "..###..", ".......", "..##...", "...#...", "...#...", "...#...", "..###.." } };
-    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, -3, -5, -6, 7 };
-    private static final String[][] MORE = {
-        { "...#...", "..###..", ".#####.", ".#####.", "#######", ".......", "..###.." },
-        { "...#...", "...#...", ".......", "##.#.##", ".......", "...#...", "...#..." },
-        { "...#..#", "..##...", "####.#.", "####.#.", "####.#.", "..##...", "...#..#" },
-        { "..###..", "..###..", "...#...", ".#####.", "#######", "#######", "......." },
-        { "......#", "......#", "...#..#", "...#..#", "#..#..#", "#..#..#", "#######" },
-        { "..###..", ".#...#.", "#..#..#", "#.###.#", "#..#..#", ".#...#.", "..###.." },
-        { "....##.", "...##..", "..####.", "....##.", "...##..", "..##...", ".#....." },
-        { "....##.", "...####", ".##.##.", "####...", "######.", "#######", "......." },
-        { "..###..", ".#####.", ".##.##.", ".#####.", "..###..", "...#...", "...#..." } };
+        { "....#....", "...###...", "..#####..", ".#######.", "#########", ".##...##.", ".##...##.", ".##...##.", "........." },
+        { "#########", "#.......#", "#.###...#", "#.......#", "#...###.#", "#.......#", "#########", "...###...", "..#####.." },
+        { "......###", ".....####", "....####.", "...####..", "..###....", ".##......", "###......", "###......", "........." },
+        { "..#####..", ".#..#..#.", "#..#.#..#", "#########", "#..#.#..#", "#########", "#..#.#..#", ".#..#..#.", "..#####.." },
+        { ".##...##.", "###...###", "####.####", ".#######.", "...###...", "...###...", "...###...", "...###...", "...###..." } };
     private static int filter = -1, sheet, tab, rules;
     private static String picked, typing;
     // kolom pencarian (null = tidak mencari) dan isian waypoint
@@ -73,10 +65,9 @@ public class Menu extends BaseScreen {
     private final List<int[]> tracks = new ArrayList<>();
     private final List<Slider> sliders = new ArrayList<>();
     private Slider dragging;
-    private final float[] knob = new float[64], hover = new float[PAGES.length];
-    private static final int STEP = 14;
+    private final float[] knob = new float[64];
     private int rh = 27;
-    private float pillY = -1, alpha = 1, scale = 1;
+    private float alpha = 1, scale = 1;
     private boolean failed;
     private int clickX, clickY, item;
     private class_332 ctx;
@@ -157,9 +148,13 @@ public class Menu extends BaseScreen {
         Compat.scale(ctx, zoom, zoom);
         Compat.translate(ctx, -vw / 2f, -V / 2f);
         Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
-        Backdrop.decor(ctx, winX + NAV, WIN_Y + 4, winW - NAV - 4, WIN_H - 8, alpha * 0.45f);
-        sidebar(winX);
-        panel(winX + NAV, winW - NAV);
+        int style = style(), nav = style == FOLDERS ? 136 : style == RAIL ? 148 : 0;
+        Backdrop.decor(ctx, winX + nav + 4, WIN_Y + 4, winW - nav - 8, WIN_H - 8, alpha * 0.45f);
+        if (style == FOLDERS) folders(winX, nav);
+        else if (style == RAIL) rail(winX, nav);
+        else tabs(winX, winW);
+        panel(winX + nav, winW - nav);
+        star(winX + winW - 58, WIN_Y + 8);
         closeButton(winX + winW - 30, WIN_Y + 8);
         Compat.pop(ctx);
     }
@@ -197,43 +192,156 @@ public class Menu extends BaseScreen {
     }
 
     private void icon(int i, int x, int y, int color) {
-        String[] rows = ICON[i] >= 0 ? ICONS[ICON[i]] : MORE[-ICON[i] - 1];
-        for (int r = 0; r < 7; r++) {
-            for (int c = 0; c < 7; c++) {
-                if (rows[r].charAt(c) != '#') continue;
-                int end = c;
-                while (end < 7 && rows[r].charAt(end) == '#') end++;
-                ctx.method_25294(x + c * 2, y + r * 2, x + end * 2, y + r * 2 + 2, color);
-                c = end;
+        String[] rows = ICONS[i];
+        for (int r = 0; r < 9; r++) {
+            for (int c = 0; c < 9; c++) {
+                if (rows[r].charAt(c) == '#') ctx.method_25294(x + c, y + r, x + c + 1, y + r + 1, color);
             }
         }
     }
 
-    private void sidebar(int x) {
-        Ui.smooth(ctx, x, WIN_Y, NAV, WIN_H, 10, a(SIDE));
-        ctx.method_25294(x + NAV - 24, WIN_Y, x + NAV, WIN_Y + WIN_H, a(SIDE));
-        Ui.smooth(ctx, x + 10, WIN_Y + 10, 20, 20, 6, a(Theme.accent()));
-        text("G", x + 15, WIN_Y + 14, 1.6f, ink(Theme.accent()));
-        text("GuiSwitch", x + 36, WIN_Y + 12, 1.2f, WHITE);
-        text("by Renewww", x + 36, WIN_Y + 24, 1, GREY);
-        int first = WIN_Y + 40;
-        float target = first + page * STEP;
-        pillY = pillY < 0 ? target : Ui.approach(pillY, target, dt, 18 * mod.speed());
-        int py = Math.round(pillY);
-        Ui.smooth(ctx, x + 6, py, NAV - 12, 16, 6, a(Ui.mix(SIDE, Theme.accent(), 0.22f)));
-        Ui.smooth(ctx, x + 6, py + 2, 3, 12, 1, a(Theme.accent()));
-        for (int i = 0; i < PAGES.length; i++) {
-            int y = first + i * STEP;
-            float in = Ui.clamp((since(openedAt) - i * 0.015f) / 0.25f);
-            int enter = Math.round((1 - Ui.easeOut(in)) * -14);
-            hover[i] = Ui.approach(hover[i], over(x + 6, y, NAV - 12, 18) ? 1 : 0, dt, 14);
-            int push = Math.round(hover[i] * 2) + enter;
-            boolean here = i == page;
-            icon(i, x + 16 + push, y + 1, a(here ? Theme.accent() : GREY));
-            text(PAGES[i], x + 38 + push, y + 4, 1, here || hover[i] > 0.5f ? WHITE : 0xFFB9C0CE);
-            int n = i;
-            hit(x + 6, y, NAV - 12, STEP, () -> select(n));
+    private int style() {
+        return Math.floorMod(mod.number("menu.style", TABS), STYLES.length);
+    }
+
+    private static int group(int n) {
+        for (int g = 0; g < MEMBERS.length; g++) for (int m : MEMBERS[g]) if (m == n) return g;
+        return 0;
+    }
+
+    private int tint(boolean chosen, int x, int y, int w, int h, int base) {
+        return chosen ? Ui.mix(SIDE, Theme.accent(), 0.3f) : over(x, y, w, h) ? HOVER : base;
+    }
+
+    private void logo(int x, int y, boolean name) {
+        Ui.smooth(ctx, x, y, 22, 22, 6, a(Theme.accent()));
+        text("G", x + 6, y + 4, 1.6f, ink(Theme.accent()));
+        if (name) {
+            text("GuiSwitch", x + 28, y + 2, 1.2f, WHITE);
+            text("by Renewww", x + 28, y + 14, 1, GREY);
         }
+    }
+
+    /** Gaya A: kategori yang terbuka menampilkan halamannya. */
+    private void folders(int x, int nav) {
+        Ui.smooth(ctx, x, WIN_Y, nav, WIN_H, 10, a(SIDE));
+        logo(x + 10, WIN_Y + 8, true);
+        int y = WIN_Y + 40;
+        for (int g = 0; g < GROUPS.length; g++) {
+            boolean open = g == group(page);
+            int first = MEMBERS[g][0];
+            Ui.smooth(ctx, x + 6, y, nav - 12, 24, 7, a(tint(open, x + 6, y, nav - 12, 24, CARD)));
+            icon(g, x + 14, y + 7, a(open ? Theme.accent() : GREY));
+            text(GROUPS[g], x + 30, y + 8, 1, WHITE);
+            text(open ? "-" : "+", x + nav - 18, y + 8, 1, GREY);
+            hit(x + 6, y, nav - 12, 24, () -> select(first));
+            y += 27;
+            if (!open) continue;
+            for (int n : MEMBERS[g]) {
+                boolean here = n == page;
+                if (here) Ui.smooth(ctx, x + 16, y, nav - 22, 18, 6, a(Theme.accent()));
+                text(PAGES[n], x + 24, y + 5, 1, here ? ink(Theme.accent()) : over(x + 16, y, nav - 22, 18) ? WHITE : 0xFFB9C0CE);
+                hit(x + 16, y, nav - 22, 18, () -> select(n));
+                y += 19;
+            }
+        }
+    }
+
+    /** Gaya B: rel ikon kategori dan daftar halaman di sebelahnya. */
+    private void rail(int x, int nav) {
+        Ui.smooth(ctx, x, WIN_Y, nav, WIN_H, 10, a(SIDE));
+        logo(x + 11, WIN_Y + 8, false);
+        for (int g = 0; g < GROUPS.length; g++) {
+            boolean open = g == group(page);
+            int y = WIN_Y + 40 + g * 56, first = MEMBERS[g][0];
+            Ui.smooth(ctx, x + 3, y, 38, 44, 9, a(tint(open, x + 3, y, 38, 44, SIDE)));
+            icon(g, x + 18, y + 10, a(open ? Theme.accent() : GREY));
+            text(GROUPS[g], x + 22 - font.method_1727(GROUPS[g]) / 2, y + 27, 1, open ? WHITE : GREY);
+            hit(x + 3, y, 38, 44, () -> select(first));
+        }
+        ctx.method_25294(x + 44, WIN_Y + 8, x + 45, WIN_Y + WIN_H - 8, a(CARD));
+        text(GROUPS[group(page)], x + 52, WIN_Y + 14, 1.4f, WHITE);
+        int y = WIN_Y + 40;
+        for (int n : MEMBERS[group(page)]) {
+            boolean here = n == page;
+            Ui.smooth(ctx, x + 48, y, nav - 52, 30, 7, a(here ? Theme.accent() : over(x + 48, y, nav - 52, 30) ? HOVER : CARD));
+            text(fit(PAGES[n], nav - 60), x + 54, y + 11, 1, here ? ink(Theme.accent()) : WHITE);
+            hit(x + 48, y, nav - 52, 30, () -> select(n));
+            y += 34;
+        }
+    }
+
+    /** Gaya C: kategori di bilah atas, halaman sebagai tombol kecil di bawahnya. */
+    private void tabs(int x, int w) {
+        boolean wide = w >= 580;
+        logo(x + 10, WIN_Y + 8, wide);
+        int from = x + (wide ? 112 : 38), to = x + w - 64 - (wide ? 100 : 22);
+        int pill = (to - from - 4 * (GROUPS.length - 1)) / GROUPS.length;
+        for (int g = 0; g < GROUPS.length; g++) {
+            boolean open = g == group(page);
+            int px = from + g * (pill + 4), first = MEMBERS[g][0], tw = font.method_1727(GROUPS[g]);
+            Ui.smooth(ctx, px, WIN_Y + 8, pill, 22, 11, a(open ? Theme.accent() : over(px, WIN_Y + 8, pill, 22) ? HOVER : CARD));
+            int tone = open ? ink(Theme.accent()) : WHITE;
+            boolean withIcon = pill >= tw + 24;
+            int sx = px + (pill - tw - (withIcon ? 13 : 0)) / 2;
+            if (withIcon) icon(g, sx, WIN_Y + 14, a(tone));
+            text(GROUPS[g], sx + (withIcon ? 13 : 0), WIN_Y + 15, 1, tone);
+            hit(px, WIN_Y + 6, pill, 26, () -> select(first));
+        }
+        int cx = x + 12;
+        for (int n : MEMBERS[group(page)]) {
+            boolean here = n == page && query == null;
+            int cw = font.method_1727(PAGES[n]) + 20;
+            Ui.smooth(ctx, cx, WIN_Y + 36, cw, 20, 10, a(tint(here, cx, WIN_Y + 36, cw, 20, CARD)));
+            if (here) Ui.smooth(ctx, cx + 9, WIN_Y + 53, cw - 18, 2, 1, a(Theme.accent()));
+            text(PAGES[n], cx + 10, WIN_Y + 42, 1, WHITE);
+            hit(cx, WIN_Y + 35, cw, 22, () -> select(n));
+            cx += cw + 6;
+        }
+    }
+
+    private boolean pinned(int n) {
+        return favorites().contains(n);
+    }
+
+    /** Halaman favorit, disimpan sebagai nomor halaman dipisah koma. */
+    private List<Integer> favorites() {
+        List<Integer> out = new ArrayList<>();
+        String saved = mod.text("menu.fav");
+        if (saved == null) return out;
+        for (String part : saved.split(",")) {
+            try {
+                int n = Integer.parseInt(part.trim());
+                if (n >= 0 && n < PAGES.length && out.size() < 4) out.add(n);
+            } catch (NumberFormatException ignored) {
+                // isi rusak dilewati
+            }
+        }
+        return out;
+    }
+
+    private void pin(int n) {
+        List<Integer> list = favorites();
+        if (!list.remove(Integer.valueOf(n))) {
+            if (list.size() >= 4) list.remove(0); // yang paling lama diganti
+            list.add(n);
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i : list) text.append(text.length() == 0 ? "" : ",").append(i);
+        mod.put("menu.fav", text.toString());
+        mod.save();
+    }
+
+    private void star(int x, int y) {
+        Ui.smooth(ctx, x, y, 22, 22, 6, a(over(x, y, 22, 22) ? HOVER : CARD));
+        String[] rows = { "....#....", "....#....", "...###...", "#########", ".#######.", "..#####..", "..##.##..", ".##...##.", "........." };
+        int color = a(pinned(page) ? 0xFFFFD45E : GREY);
+        for (int r = 0; r < 9; r++) {
+            for (int c = 0; c < 9; c++) {
+                if (rows[r].charAt(c) == '#') ctx.method_25294(x + 6 + c, y + 7 + r, x + 7 + c, y + 8 + r, color);
+            }
+        }
+        hit(x - 2, y - 3, 26, 28, () -> pin(page));
     }
 
     /** Warna tulisan di atas warna aksen. */
@@ -351,16 +459,21 @@ public class Menu extends BaseScreen {
     }
 
     private void panel(int x, int w) {
-        float head = Ui.easeOut(since(pageAt) / 0.3f);
-        float keep = alpha;
-        alpha = keep * head;
-        text(query != null ? "Search" : PAGES[page], x + 14, WIN_Y + 12 - (1 - head) * 6, 1.6f, WHITE);
-        text(fit(query != null ? "Find any setting" : SUBS[page], w - 24), x + 14, WIN_Y + 30, 1, GREY);
-        alpha = keep;
-        searchBox(x + w - 190, WIN_Y + 8);
+        boolean top = style() == TABS;
+        if (top) {
+            searchBox(x + w - 64 - (w >= 580 ? 100 : 22), WIN_Y + 8, w >= 580 ? 100 : 22);
+        } else {
+            float head = Ui.easeOut(since(pageAt) / 0.3f);
+            float keep = alpha;
+            alpha = keep * head;
+            text(query != null ? "Search" : PAGES[page], x + 14, WIN_Y + 12 - (1 - head) * 6, 1.6f, WHITE);
+            text(fit(query != null ? "Find any setting" : SUBS[page], w - 24), x + 14, WIN_Y + 32, 1, GREY);
+            alpha = keep;
+            searchBox(x + w - 218, WIN_Y + 8, 154);
+        }
         item = 0;
         rh = 27;
-        int cx = x + 12, cw = w - 24, two = (cw - 6) / 2, y = WIN_Y + 58, step = 31;
+        int cx = x + 12, cw = w - 24, two = (cw - 6) / 2, y = WIN_Y + (top ? 62 : 58), step = 31;
         int right = cx + two + 6;
         if (query != null) {
             searchPage(cx, cw, y);
@@ -412,7 +525,7 @@ public class Menu extends BaseScreen {
                 text("M: open this menu", cx + 4, y + 60, 1, WHITE);
                 text("] : quick menu", cx + 4, y + 74, 1, WHITE);
                 text("Right Shift: show / hide HUD", cx + 4, y + 88, 1, WHITE);
-                text("N: random blocks   B: LiteMiner   Z (hold): zoom", cx + 4, y + 102, 1, WHITE);
+                text("N: random blocks   B: LiteMiner   V: stopwatch", cx + 4, y + 102, 1, WHITE);
                 text("Keys can be changed in Options > Controls.", cx + 4, y + 122, 1, GREY);
                 text("Settings are saved automatically.", cx + 4, y + 134, 1, GREY);
                 break;
@@ -485,17 +598,19 @@ public class Menu extends BaseScreen {
         text("Shader packs (Iris) can override them.", cx + 4, y + 196, 1, GREY);
     }
 
-    private void searchBox(int x, int y) {
+    private void searchBox(int x, int y, int w) {
         boolean on = query != null;
-        Ui.smooth(ctx, x, y, 154, 22, 6, a(on ? Ui.mix(CARD, Theme.accent(), 0.25f) : over(x, y, 154, 22) ? HOVER : CARD));
+        Ui.smooth(ctx, x, y, w, 22, 6, a(on ? Ui.mix(CARD, Theme.accent(), 0.25f) : over(x, y, w, 22) ? HOVER : CARD));
         // kaca pembesar
         Ui.smooth(ctx, x + 6, y + 6, 8, 8, 4, a(on ? Theme.accent() : GREY));
         Ui.smooth(ctx, x + 8, y + 8, 4, 4, 2, a(CARD));
         for (int i = 0; i < 4; i++) ctx.method_25294(x + 12 + i, y + 12 + i, x + 14 + i, y + 14 + i, a(on ? Theme.accent() : GREY));
-        String shown = !on ? "Search settings" : query + "_";
-        while (font.method_1727(shown) > 126) shown = shown.substring(1);
-        text(shown, x + 22, y + 7, 1, on ? WHITE : GREY);
-        hit(x, y, 154, 22, () -> {
+        if (w > 40) {
+            String shown = !on ? w > 120 ? "Search settings" : "Search" : query + "_";
+            while (font.method_1727(shown) > w - 28) shown = shown.substring(1);
+            text(shown, x + 22, y + 7, 1, on ? WHITE : GREY);
+        }
+        hit(x, y, w, 22, () -> {
             if (query == null) {
                 query = "";
                 input = typing = null;
@@ -542,6 +657,7 @@ public class Menu extends BaseScreen {
             { "Waypoints on compass", WAYPOINTS, "wp.compass" }, { "Save death point", WAYPOINTS, "wp.death" },
             { "LiteMiner", MINE, "mine.on", "vein veinmine tambang ore tree" },
             { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
+            { "Menu style", 0, null, "sidebar tabs folders rail layout" }, { "Favorite pages", 0, null, "star pin" },
             { "Keys and about", PAGES.length - 1, null, "credit version" } };
         for (Object[] f : fixed) out.add(f);
         for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
@@ -1092,6 +1208,15 @@ public class Menu extends BaseScreen {
         button("Choose a theme", right, top + 3 * step + 4, two, Theme.accent(), () -> select(3));
         button("Cinematic mode (K)", cx, top + 5 * step + 4, two, 0xFF8FA0B8, this::cinema);
         button("Restore default layout", cx, top + 4 * step + 4, two, 0xFF8FA0B8, this::restoreLayout);
+        cycle("Menu style", STYLES[style()], right, top + 5 * step + 4, two,
+                () -> mod.set("menu.style", (style() + 1) % STYLES.length));
+        List<Integer> pins = favorites();
+        int row = top + 6 * step + 4, quarter = (cw - 18) / 4;
+        if (pins.isEmpty()) text("Tap the star on any page to pin it here.", cx + 4, row + 6, 1, GREY);
+        for (int i = 0; i < pins.size(); i++) {
+            int n = pins.get(i);
+            button(PAGES[n], cx + i * (quarter + 6), row, quarter, 0xFF8FA0B8, () -> select(n));
+        }
         boolean sure = resetAt != 0 && System.nanoTime() - resetAt < 3_000_000_000L;
         button(sure ? "Tap again to reset everything" : "Reset settings", right, top + 4 * step + 4, two, 0xFFFF6B6B, () -> {
             if (sure) {

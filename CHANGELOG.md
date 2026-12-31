@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- New menu layouts: Folders, Icon rail and Top tabs (default). Pick one on the Dashboard.
+- Favorite pages: tap the star, the page shows on the Dashboard.
+- New HUD elements: Arrows (while holding a bow or crossbow) and Stopwatch (key V).
+- Removed Zoom.
+
 ## 1.7.0
 
 - Zoom: hold Z for a smooth 4x zoom.
