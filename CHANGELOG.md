@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.10.0
+
+- Minimap: round or square, rotates with view, mobs, players and waypoints, coordinates, three sizes and zooms.
+- World map (key J or Quick menu): drag, zoom, tap a spot and add a waypoint. Explored places are remembered.
+- LiteMiner outline color: theme, nine colors or rainbow.
+
 ## 1.9.0
 
 - Redesigned menu cards and switches; HUD page split into Basics, Status, World, Info and Look.

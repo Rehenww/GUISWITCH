@@ -10,5 +10,6 @@
   "key.guiswitch.tab": "Pin tab list",
   "key.category.guiswitch.main": "GuiSwitch",
   "key.guiswitch.liteminer": "Nyalakan/matikan LiteMiner",
-  "key.guiswitch.stopwatch": "Stopwatch mulai/berhenti/reset"
+  "key.guiswitch.stopwatch": "Stopwatch mulai/berhenti/reset",
+  "key.guiswitch.map": "Peta dunia"
 }

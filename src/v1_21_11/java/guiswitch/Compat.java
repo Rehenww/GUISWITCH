@@ -39,6 +39,20 @@ public final class Compat {
         ctx.method_70846(net.minecraft.class_10799.field_56883, id, texW, texH, u, v, x, y, w, h);
     }
 
+    static class_1043 texture(String name, int w, int h) {
+        return new class_1043(() -> "guiswitch " + name, w, h, true);
+    }
+
+    static void upload(class_1043 texture, int[] argb, int w, int h) {
+        class_1011 image = texture.method_4525();
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) image.method_61941(x, y, argb[y * w + x]);
+        texture.method_4524();
+    }
+
+    static void image(class_332 ctx, class_2960 id, int x, int y, int w, int h) {
+        ctx.method_25290(net.minecraft.class_10799.field_56883, id, x, y, 0f, 0f, w, h, w, h);
+    }
+
     static int slot(class_1661 inventory) { return inventory.method_67532(); }
 
     static void slot(class_1661 inventory, int value) { inventory.method_61496(value); }

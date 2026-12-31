@@ -10,5 +10,6 @@
   "key.guiswitch.tab": "Pin tab list",
   "key.category.guiswitch.main": "GuiSwitch",
   "key.guiswitch.liteminer": "Toggle LiteMiner",
-  "key.guiswitch.stopwatch": "Stopwatch start/stop/reset"
+  "key.guiswitch.stopwatch": "Stopwatch start/stop/reset",
+  "key.guiswitch.map": "World map"
 }

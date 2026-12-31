@@ -16,6 +16,26 @@ final class LiteMiner {
     static final int[] SIZES = { 32, 64, 128, 256, 512, 1024 };
     static final String[] SHAPES = { "Vein", "Tunnel 1x2", "Tunnel 3x3", "Area 3x3", "Stairs" };
 
+    static final String[] COLORS = { "Theme", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "Rainbow" };
+    private static final int[] RGB = { 0, 0xFFFFFF, 0xFF4D4D, 0xFF9F40, 0xFFE14D, 0x55E06A, 0x3FE0F0, 0x4D8CFF, 0xB070FF, 0xFF70C0, 0 };
+
+    /** Warna garis tepi pilihan ke-n; Theme ikut warna tema, Rainbow berputar terus. */
+    static int color(int n, long ms) {
+        n = Math.floorMod(n, COLORS.length);
+        if (n == 0) return Theme.accent() & 0xFFFFFF;
+        if (n == COLORS.length - 1) return rainbow(ms % 3000 / 500f);
+        return RGB[n];
+    }
+
+    /** h dari 0 sampai 6: putaran warna pelangi. */
+    private static int rainbow(float h) {
+        float up = h % 1;
+        int a = 255, b = 64 + (int) (191 * up), c = 255 - (int) (191 * up), d = 64;
+        int[][] wheel = { { a, b, d }, { c, a, d }, { d, a, b }, { d, c, a }, { b, d, a }, { a, d, c } };
+        int[] v = wheel[(int) h % 6];
+        return v[0] << 16 | v[1] << 8 | v[2];
+    }
+
     /** Blok yang dihancurkan per tick, supaya HP tidak macet. */
     private static final int PER_TICK = 16;
 
@@ -213,7 +233,8 @@ final class LiteMiner {
     static void draw(class_4597 consumers, class_4587.class_4665 entry, class_243 camera) {
         if (outline.isEmpty() || Cinema.active()) return;
         class_4588 lines = Compat.buffer(consumers, Compat.lines());
-        int c = Theme.accent();
+        GuiSwitch mod = GuiSwitch.instance;
+        int c = color(mod == null ? 0 : mod.number("mine.color", 0), System.currentTimeMillis());
         float[] d = new float[3];
         for (int[] e : outline) {
             float x = (float) (e[0] - camera.field_1352), y = (float) (e[1] - camera.field_1351),

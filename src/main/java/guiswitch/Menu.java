@@ -13,9 +13,9 @@ public class Menu extends BaseScreen {
     private static final int WIN_Y = 14, WIN_H = 332;
     private int winX, winW;
     static final int HUD = 1, ISLAND = 2, NOTIFICATIONS = 3, THEMES = 4, COLORS = 5, CROSSHAIR = 6, SOUND = 7,
-            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17, MINE = 18;
+            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17, MINE = 18, MAP = 20;
     private static final String[] PAGES = { "Dashboard", "HUD", "Island", "Notifications", "Themes", "Colors & Shape",
-            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "Auto preset", "Chat & Tab", "LiteMiner", "About" };
+            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "Auto preset", "Chat & Tab", "LiteMiner", "About", "Map" };
     private static final String[] SUBS = { "Quick control of everything", "Choose what shows on screen",
             "Dynamic Island and its notifications", "History of this game session", "Presets and your own themes",
             "Colors, corner roundness and HUD background", "Make your own crosshair", "GuiSwitch interface sounds",
@@ -24,13 +24,13 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Vein, tunnels, area and stairs",
-            "GuiSwitch 1.9.0" };
+            "GuiSwitch 1.10.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya tab di atas. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, ABOUT = 19;
     private static final String[] GROUPS = { "Home", "HUD", "Style", "World", "Tools" };
     private static final int[][] MEMBERS = { { 0, PROFILES, STATS, ABOUT }, { HUD, ISLAND, NOTIFICATIONS, AUTO, CHAT },
-            { THEMES, COLORS, CROSSHAIR, EFFECTS, SOUND }, { SKY, WAYPOINTS, SCANNER, DAMAGE }, { MINE, EXTRAS } };
+            { THEMES, COLORS, CROSSHAIR, EFFECTS, SOUND }, { SKY, MAP, WAYPOINTS, SCANNER, DAMAGE }, { MINE, EXTRAS } };
     private static final String[][] ICONS = {
         { "....#....", "...###...", "..#####..", ".#######.", "#########", ".##...##.", ".##...##.", ".##...##.", "........." },
         { "#########", "#.......#", "#.###...#", "#.......#", "#...###.#", "#.......#", "#########", "...###...", "..#####.." },
@@ -504,6 +504,7 @@ public class Menu extends BaseScreen {
             case CHAT: chatPage(cx, right, two, cw, y); break;
             case EFFECTS: effectsPage(cx, right, two, cw, y, step); break;
             case MINE: minePage(cx, right, two, cw, y); break;
+            case MAP: mapPage(cx, right, two, cw, y); break;
             case EXTRAS: {
                 toggle("Random block placing (N key)", "random", cx, y, cw);
                 toggle("Remove dark background in menus", "nodark", cx, y + step, cw);
@@ -531,7 +532,7 @@ public class Menu extends BaseScreen {
                 text("M: open this menu", cx + 4, y + 60, 1, WHITE);
                 text("] : quick menu", cx + 4, y + 74, 1, WHITE);
                 text("Right Shift: show / hide HUD", cx + 4, y + 88, 1, WHITE);
-                text("N: random blocks   B: LiteMiner   V: stopwatch", cx + 4, y + 102, 1, WHITE);
+                text("J: world map   N: random blocks   B: LiteMiner   V: stopwatch", cx + 4, y + 102, 1, WHITE);
                 text("Keys can be changed in Options > Controls.", cx + 4, y + 122, 1, GREY);
                 text("Settings are saved automatically.", cx + 4, y + 134, 1, GREY);
                 break;
@@ -575,16 +576,44 @@ public class Menu extends BaseScreen {
         }
         toggle("Uses hunger", "mine.hunger", cx, y + 151, two);
         toggle("Outline preview", "mine.outline", right, y + 151, two);
-        text("Singleplayer or your own hosted world only.", cx + 4, y + 186, 1, GREY);
-        text("Chests, liquids and unbreakable blocks are skipped.", cx + 4, y + 198, 1, GREY);
-        text("Stops before the tool breaks. Tunnels follow where you face.", cx + 4, y + 210, 1, GREY);
+        int color = Math.floorMod(mod.number("mine.color", 0), LiteMiner.COLORS.length);
+        text("Outline color: " + LiteMiner.COLORS[color], cx + 4, y + 184, 1, GREY);
+        int dots = LiteMiner.COLORS.length, dw = (cw - 5 * (dots - 1)) / dots;
+        long ms = System.currentTimeMillis();
+        for (int i = 0; i < dots; i++) {
+            int n = i, x = cx + i * (dw + 5), top = y + 195;
+            Ui.smooth(ctx, x, top, dw, 18, 7, a(i == color ? WHITE : CARD));
+            Ui.smooth(ctx, x + 2, top + 2, dw - 4, 14, 5, a(0xFF000000 | LiteMiner.color(i, ms)));
+            if (i == 0) text("T", x + dw / 2f - 2, top + 5, 1, ink(Theme.accent()));
+            if (i == dots - 1) text("R", x + dw / 2f - 2, top + 5, 1, 0xFF101216);
+            hit(x, top, dw, 18, () -> mod.set("mine.color", n));
+        }
+        text("Own world only. Chests and liquids are skipped.", cx + 4, y + 222, 1, GREY);
+        text("Stops before the tool breaks.", cx + 4, y + 234, 1, GREY);
+    }
+
+    private void mapPage(int cx, int right, int two, int cw, int y) {
+        toggle("Minimap", "minimap", cx, y, two);
+        toggle("Rotate with view", "map.rotate", right, y, two);
+        toggle("Square shape", "map.square", cx, y + 31, two);
+        toggle("Coordinates", "map.coords", right, y + 31, two);
+        toggle("Mobs and players", "map.entities", cx, y + 62, two);
+        toggle("Waypoints", "map.waypoints", right, y + 62, two);
+        text("Size", cx + 4, y + 97, 1, GREY);
+        segments(Maps.SIZE_NAMES, Math.floorMod(mod.number("map.size", 1), 3), cx, y + 108, cw, n -> mod.set("map.size", n));
+        text("Zoom", cx + 4, y + 140, 1, GREY);
+        segments(Maps.ZOOM_NAMES, Math.floorMod(mod.number("map.zoom", 1), 3), cx, y + 151, cw, n -> mod.set("map.zoom", n));
+        button("Open world map (J)", cx, y + 186, two, Theme.accent(),
+                () -> class_310.method_1551().method_1507(new MapScreen(mod)));
+        button("Add waypoint here", right, y + 186, two, Theme.accent(), () -> mod.waypoints.addHere());
+        text("The map remembers places you have been.", cx + 4, y + 222, 1, GREY);
     }
 
     static final String[] HUD_TABS = { "Basics", "Status", "World", "Info", "Look" };
     static final String[][] HUD_GROUPS = {
         { "fps", "coords", "compass", "island", "armor", "mainhand", "offhand", "itemname", "cooldown", "arrows" },
         { "health", "hunger", "saturation", "xp", "effects", "speed", "keys", "keyboard", "cps", "ping" },
-        { "day", "time", "biome", "dimension", "weather", "chunk", "light", "portal", "target", "waypoint" },
+        { "day", "time", "biome", "dimension", "weather", "chunk", "light", "portal", "target", "waypoint", "minimap" },
         { "realtime", "session", "ram", "count", "slots", "scanner", "info", "perf", "stats", "stopwatch" } };
     private static int hudTab;
 
@@ -729,10 +758,13 @@ public class Menu extends BaseScreen {
             { "LiteMiner shape", MINE, null, "tunnel area stairs vein" },
             { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
             { "Menu style", 0, null, "sidebar tabs folders rail layout" }, { "Favorite pages", 0, null, "star pin" },
-            { "Keys and about", PAGES.length - 1, null, "credit version" } };
+            { "Minimap", MAP, "minimap", "peta map radar" }, { "World map", MAP, null, "peta besar" },
+            { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" },
+            { "LiteMiner outline color", MINE, null, "warna rainbow" },
+            { "Keys and about", ABOUT, null, "credit version" } };
         for (Object[] f : fixed) out.add(f);
         for (int i = 0; i < GuiSwitch.KEYS.length; i++) {
-            if (!GuiSwitch.KEYS[i].equals("island")) out.add(new Object[] { "Show " + GuiSwitch.NAMES[i], HUD, GuiSwitch.KEYS[i], "hud" });
+            if (!GuiSwitch.KEYS[i].equals("island") && !GuiSwitch.KEYS[i].equals("minimap")) out.add(new Object[] { "Show " + GuiSwitch.NAMES[i], HUD, GuiSwitch.KEYS[i], "hud" });
         }
         for (int i = 0; i < Island.TYPES.length; i++) {
             out.add(new Object[] { "Notify: " + Island.TYPE_NAMES[i], ISLAND, "note." + Island.TYPES[i], "notification" });

@@ -32,6 +32,26 @@ final class Compat {
         ctx.method_52708(id, texW, texH, u, v, x, y, w, h);
     }
 
+    static class_1043 texture(String name, int w, int h) {
+        return new class_1043(w, h, true);
+    }
+
+    static void upload(class_1043 texture, int[] argb, int w, int h) {
+        class_1011 image = texture.method_4525();
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) { // versi ini memakai urutan ABGR
+                int c = argb[y * w + x];
+                image.method_4305(x, y, c & 0xFF00FF00 | (c & 255) << 16 | c >> 16 & 255);
+            }
+        }
+        texture.method_4524();
+    }
+
+    static void image(class_332 ctx, class_2960 id, int x, int y, int w, int h) {
+        ctx.method_51452(); // kotak yang tertunda digambar dulu supaya tidak menutupi peta
+        ctx.method_25290(id, x, y, 0f, 0f, w, h, w, h);
+    }
+
     static int slot(class_1661 inventory) { return inventory.field_7545; }
 
     static void slot(class_1661 inventory, int value) { inventory.field_7545 = value; }

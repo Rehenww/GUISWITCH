@@ -15,11 +15,11 @@ public class GuiSwitch implements ClientModInitializer {
     static final String[] KEYS = { "fps", "day", "coords", "time", "armor", "mainhand", "offhand", "itemname",
             "island", "compass", "speed", "ram", "realtime", "session", "keys", "effects", "target", "count", "slots", "chunk",
             "biome", "dimension", "weather", "health", "hunger", "xp", "ping", "cps", "keyboard", "scanner", "waypoint",
-            "info", "perf", "stats", "cooldown", "light", "portal", "saturation", "arrows", "stopwatch" };
+            "info", "perf", "stats", "cooldown", "light", "portal", "saturation", "arrows", "stopwatch", "minimap" };
     static final String[] NAMES = { "FPS", "Day", "Coordinates", "Clock", "Armor", "Main hand", "Off hand", "Item name",
             "Island", "Compass", "Speed", "Memory", "Real clock", "Play time", "Keystrokes", "Effects", "Block info", "Item total", "Free slots", "Chunk",
             "Biome", "Dimension", "Weather", "Health", "Hunger", "Experience", "Ping", "CPS", "Keyboard", "Scanner", "Waypoint",
-            "Info card", "FPS card", "Session card", "Cooldowns", "Light level", "Portal coords", "Saturation", "Arrows", "Stopwatch" };
+            "Info card", "FPS card", "Session card", "Cooldowns", "Light level", "Portal coords", "Saturation", "Arrows", "Stopwatch", "Minimap" };
     static final String[] TYPES = { "", "Transparent", "Dynamic", "Outline", "Text only", "Neo" };
     static final int CLEAR = 1, DYNAMIC = 2, OUTLINE = 3, TEXT = 4, NEO = 5;
 
@@ -31,9 +31,9 @@ public class GuiSwitch implements ClientModInitializer {
             "Lime", "Mint", "Teal", "Sky", "Indigo", "Magenta", "Lavender", "Coral", "Gold", "Silver", "Crimson" };
     static final String[] LAYOUTS = { "Full", "Minimal", "PvP", "Survival" };
     private static final String[][] LAYOUT_KEYS = { null,
-            { "fps", "coords", "compass", "island", "armor", "itemname", "cooldown" },
-            { "fps", "ping", "armor", "keys", "cps", "effects", "health", "island", "mainhand", "count", "cooldown" },
-            { "coords", "compass", "biome", "time", "day", "armor", "hunger", "target", "island", "itemname", "scanner", "waypoint", "cooldown" } };
+            { "fps", "coords", "compass", "island", "armor", "itemname", "cooldown", "minimap" },
+            { "fps", "ping", "armor", "keys", "cps", "effects", "health", "island", "mainhand", "count", "cooldown", "minimap" },
+            { "coords", "compass", "biome", "time", "day", "armor", "hunger", "target", "island", "itemname", "scanner", "waypoint", "cooldown", "minimap" } };
     private static int tint;
     private static float fade = 1;
 
@@ -90,7 +90,9 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 tabKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.tab", 85));
         class_304 mineKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.liteminer", 66));
         class_304 watchKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.stopwatch", 86));
+        class_304 mapKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.map", 74));
         LiteMiner.register();
+        Maps.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
                 island.tick(client);
@@ -105,6 +107,7 @@ public class GuiSwitch implements ClientModInitializer {
                 auto.tick(client);
                 DamageFx.tick(client);
                 LiteMiner.tick(this, client);
+                Maps.tick(this, client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -117,6 +120,9 @@ public class GuiSwitch implements ClientModInitializer {
             }
             while (mineKey.method_1436()) {
                 if (client.field_1724 != null) LiteMiner.toggle();
+            }
+            while (mapKey.method_1436()) {
+                if (client.field_1724 != null) client.method_1507(new MapScreen(this));
             }
             while (cinema.method_1436()) {
                 if (client.field_1724 != null) Cinema.toggle();
@@ -167,7 +173,7 @@ public class GuiSwitch implements ClientModInitializer {
                 class_310 mc = class_310.method_1551();
                 if (mc.field_1724 == null || mc.field_1687 == null || hudHidden(mc)
                         || mc.field_1755 instanceof Editor || mc.field_1755 instanceof Menu
-                        || mc.field_1755 instanceof Quick) return;
+                        || mc.field_1755 instanceof Quick || mc.field_1755 instanceof MapScreen) return;
                 Cinema.advance();
                 if (Cinema.amount() >= 1) return;
                 Ui.batch(ctx, () -> {
@@ -669,7 +675,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus
@@ -712,6 +718,7 @@ public class GuiSwitch implements ClientModInitializer {
             case "info": dy = sh * 12 / 100; break;
             case "perf": dy = sh * 12 / 100 + 52; break;
             case "stats": dy = sh * 12 / 100 + 118; break;
+            case "minimap": dx = sw - Maps.size(this) - 5; dy = 5; break;
             case "day": dy = sh * 25 / 100; break;
             case "coords": dy = sh * 30 / 100; break;
             case "time": dy = sh * 40 / 100; break;
@@ -743,7 +750,7 @@ public class GuiSwitch implements ClientModInitializer {
             case "saturation": dy = sh * 88 / 100; break;
             case "cps": dx = neo ? sw / 2 + 98 : sw / 2 - 30; dy = neo ? sh - 20 : sh * 66 / 100; break;
             case "cooldown": dx = sw / 2 + 20; dy = sh / 2 - 17; break;
-            case "waypoint": dx = sw * 80 / 100; dy = sh * 12 / 100; break;
+            case "waypoint": dx = sw * 80 / 100; dy = on("minimap") ? Maps.size(this) + 26 : sh * 12 / 100; break;
             case "scanner": dx = sw * 78 / 100; dy = sh * 70 / 100; break;
             case "keyboard": dx = sw * 24 / 100; dy = sh * 52 / 100; break;
             // kompas ikut turun saat pulau membesar, kecuali sudah digeser sendiri
@@ -849,6 +856,8 @@ public class GuiSwitch implements ClientModInitializer {
             }
             case "stopwatch":
                 return textPill(ctx, font, Stopwatch.text(System.currentTimeMillis()), x, y);
+            case "minimap":
+                return Maps.draw(ctx, font, mc, this, x, y);
             case "count":
                 return total(ctx, font, p, x, y);
             case "slots": {

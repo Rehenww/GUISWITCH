@@ -2,12 +2,12 @@ package guiswitch;
 
 import net.minecraft.*;
 
-/** Quick Menu: sembilan tombol kaca melingkar. */
+/** Quick Menu: sepuluh tombol kaca melingkar. */
 public class Quick extends BaseScreen {
     private final GuiSwitch mod;
     private final long openedAt = System.nanoTime();
     private long closingAt;
-    private final int[][] boxes = new int[9][];
+    private final int[][] boxes = new int[10][];
     private int hovered = -1;
     private int[] middle;
 
@@ -20,7 +20,7 @@ public class Quick extends BaseScreen {
     private String[] labels() {
         return new String[] { "HUD: " + state("hud"), "Island: " + state("island"),
                 "Theme: " + Theme.PRESETS[Theme.preset()], "Crosshair: " + state("cross.on"),
-                "Sound: " + state("sound.on"), "Layout editor", "Notifications", "Control Center", "LiteMiner: " + state("mine.on") };
+                "Sound: " + state("sound.on"), "Layout editor", "Notifications", "Control Center", "LiteMiner: " + state("mine.on"), "World map" };
     }
 
     private String state(String key) {
@@ -52,8 +52,8 @@ public class Quick extends BaseScreen {
             Ui.surface(ctx, cx - 36, cy - 14, 72, 28, 9, a);
             if (inside(middle, mouseX, mouseY)) Ui.smooth(ctx, cx - 36, cy - 14, 72, 28, 9, Ui.alpha(Theme.accent(), 0.4f * a));
             Ui.text(ctx, font, "Cinema", cx - font.method_1727("Cinema") / 2f, cy - 4, 1, Ui.alpha(Theme.accent(), a));
-            for (int i = 0; i < 9; i++) {
-                double angle = i * Math.PI * 2 / 9 - Math.PI / 2;
+            for (int i = 0; i < 10; i++) {
+                double angle = i * Math.PI * 2 / 10 - Math.PI / 2;
                 int w = Math.max(80, font.method_1727(labels[i]) + 14), h = 22;
                 int x = cx + (int) Math.round(Math.cos(angle) * rx * grow) - w / 2;
                 int y = cy + (int) Math.round(Math.sin(angle) * ry * grow) - h / 2;
@@ -83,7 +83,7 @@ public class Quick extends BaseScreen {
             Cinema.toggle();
             return true;
         }
-        for (int i = 0; i < 9; i++) {
+        for (int i = 0; i < 10; i++) {
             if (!inside(boxes[i], x, y)) continue;
             Sounds.play("click");
             run(i);
@@ -104,6 +104,7 @@ public class Quick extends BaseScreen {
             case 5: mc.method_1507(new Editor(mod)); return;
             case 6: Menu.open(Menu.NOTIFICATIONS); mc.method_1507(new Menu(mod)); return;
             case 8: LiteMiner.toggle(); return;
+            case 9: mc.method_1507(new MapScreen(mod)); return;
             default: mc.method_1507(new Menu(mod)); return;
         }
         mod.save();
