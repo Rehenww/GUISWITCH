@@ -13,9 +13,9 @@ public class Menu extends BaseScreen {
     private static final int WIN_Y = 14, WIN_H = 332, NAV = 136;
     private int winX, winW;
     static final int HUD = 1, ISLAND = 2, NOTIFICATIONS = 3, THEMES = 4, COLORS = 5, CROSSHAIR = 6, SOUND = 7,
-            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17;
+            PROFILES = 8, STATS = 9, EFFECTS = 10, EXTRAS = 11, SCANNER = 12, DAMAGE = 13, SKY = 14, WAYPOINTS = 15, AUTO = 16, CHAT = 17, MINE = 18;
     private static final String[] PAGES = { "Dashboard", "HUD", "Island", "Notifications", "Themes", "Colors & Shape",
-            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "Auto preset", "Chat & Tab", "About" };
+            "Crosshair", "Sound", "Profiles", "Statistics", "Effects", "Extras", "Scanner", "Damage", "Sky & World", "Waypoints", "Auto preset", "Chat & Tab", "LiteMiner", "About" };
     private static final String[] SUBS = { "Quick control of everything", "Choose what shows on screen",
             "Dynamic Island and its notifications", "History of this game session", "Presets and your own themes",
             "Colors, corner roundness and HUD background", "Make your own crosshair", "GuiSwitch interface sounds",
@@ -23,7 +23,8 @@ public class Menu extends BaseScreen {
             "Gameplay tools", "What is around you", "Feedback when you hit or get hit",
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
-            "GuiSwitch 1.6.1" };
+            "Mine a whole vein of the same block",
+            "GuiSwitch 1.6.2" };
     private static final String[][] ICONS = {
         { "###.###", "###.###", "###.###", ".......", "###.###", "###.###", "###.###" },
         { "#######", "#.....#", "#.....#", "#..####", "#######", "..###..", ".#####." },
@@ -33,7 +34,7 @@ public class Menu extends BaseScreen {
         { "...#...", "...#...", "..###..", "#######", "..###..", "...#...", "...#..." },
         { "##...##", "##...##", ".......", ".......", ".......", "##...##", "##...##" },
         { "..###..", ".......", "..##...", "...#...", "...#...", "...#...", "..###.." } };
-    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, -3, -5, 7 };
+    private static final int[] ICON = { 0, 1, 2, -1, 3, 4, -2, -3, -4, -5, 5, 6, -6, -7, -8, -9, -3, -5, -6, 7 };
     private static final String[][] MORE = {
         { "...#...", "..###..", ".#####.", ".#####.", "#######", ".......", "..###.." },
         { "...#...", "...#...", ".......", "##.#.##", ".......", "...#...", "...#..." },
@@ -73,7 +74,7 @@ public class Menu extends BaseScreen {
     private final List<Slider> sliders = new ArrayList<>();
     private Slider dragging;
     private final float[] knob = new float[64], hover = new float[PAGES.length];
-    private static final int STEP = 15;
+    private static final int STEP = 14;
     private int rh = 27;
     private float pillY = -1, alpha = 1, scale = 1;
     private boolean failed;
@@ -383,6 +384,7 @@ public class Menu extends BaseScreen {
             case AUTO: autoPage(cx, right, two, cw, y); break;
             case CHAT: chatPage(cx, right, two, cw, y); break;
             case EFFECTS: effectsPage(cx, right, two, cw, y, step); break;
+            case MINE: minePage(cx, right, two, cw, y); break;
             case EXTRAS: {
                 toggle("Random block placing (N key)", "random", cx, y, cw);
                 toggle("Remove dark background in menus", "nodark", cx, y + step, cw);
@@ -410,11 +412,27 @@ public class Menu extends BaseScreen {
                 text("M: open this menu", cx + 4, y + 60, 1, WHITE);
                 text("] : quick menu", cx + 4, y + 74, 1, WHITE);
                 text("Right Shift: show / hide HUD", cx + 4, y + 88, 1, WHITE);
-                text("N: toggle random blocks", cx + 4, y + 102, 1, WHITE);
+                text("N: toggle random blocks   B: LiteMiner", cx + 4, y + 102, 1, WHITE);
                 text("Keys can be changed in Options > Controls.", cx + 4, y + 122, 1, GREY);
                 text("Settings are saved automatically.", cx + 4, y + 134, 1, GREY);
                 break;
         }
+    }
+
+    private void minePage(int cx, int right, int two, int cw, int y) {
+        toggle("LiteMiner (B key)", "mine.on", cx, y, cw);
+        text("Max blocks per vein", cx + 4, y + 36, 1, GREY);
+        int w = (cw - 6 * (LiteMiner.SIZES.length - 1)) / LiteMiner.SIZES.length, now = LiteMiner.size();
+        for (int i = 0; i < LiteMiner.SIZES.length; i++) {
+            int n = LiteMiner.SIZES[i];
+            button(Integer.toString(n), cx + i * (w + 6), y + 47, w, n == now ? Theme.accent() : 0xFF56627A,
+                    () -> mod.set("mine.max", n));
+        }
+        toggle("Uses hunger", "mine.hunger", cx, y + 82, two);
+        toggle("Outline preview", "mine.outline", right, y + 82, two);
+        text("Break one block and connected blocks of the same type follow.", cx + 4, y + 118, 1, GREY);
+        text("Singleplayer worlds (or a world you host) only.", cx + 4, y + 130, 1, GREY);
+        text("Needs the right tool. Stops before the tool breaks.", cx + 4, y + 142, 1, GREY);
     }
 
     private void hudPage(int cx, int right, int two, int cw, int y) {
@@ -522,6 +540,8 @@ public class Menu extends BaseScreen {
             { "Dropped items 3D", SKY, null, "drop physics" }, { "Add waypoint", WAYPOINTS, null, "coordinates marker location compass" },
             { "Waypoint markers on screen", WAYPOINTS, "wp.markers" }, { "Waypoint light beam", WAYPOINTS, "wp.beam" },
             { "Waypoints on compass", WAYPOINTS, "wp.compass" }, { "Save death point", WAYPOINTS, "wp.death" },
+            { "LiteMiner", MINE, "mine.on", "vein veinmine tambang ore tree" },
+            { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
             { "Keys and about", PAGES.length - 1, null, "credit version" } };
         for (Object[] f : fixed) out.add(f);
         for (int i = 0; i < GuiSwitch.KEYS.length; i++) {

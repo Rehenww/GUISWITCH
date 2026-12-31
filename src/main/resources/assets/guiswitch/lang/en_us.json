@@ -8,5 +8,6 @@
   "key.guiswitch.cinema": "Cinematic mode",
   "key.guiswitch.chat": "Show/Hide chat",
   "key.guiswitch.tab": "Pin tab list",
-  "key.category.guiswitch.main": "GuiSwitch"
+  "key.category.guiswitch.main": "GuiSwitch",
+  "key.guiswitch.liteminer": "Toggle LiteMiner"
 }

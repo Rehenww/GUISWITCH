@@ -397,7 +397,12 @@ final class Island {
         boolean capsule = notch || type == GuiSwitch.DYNAMIC || type == GuiSwitch.NEO;
         boolean compact = !capsule && mod.on("island.compact") && notes.isEmpty() && ms - activeAt > 4000;
         int top = capsule ? 20 : 16;
-        String label = capsule ? label(mc, clock, day) : null;
+        boolean mining = LiteMiner.active();
+        if (mining) {
+            day = "LiteMiner " + LiteMiner.size();
+            compact = false;
+        }
+        String label = !capsule ? null : mining ? clock + "  LITEMINER " + LiteMiner.size() : label(mc, clock, day);
         float wantW = compact ? font.method_1727(clock) + 26 : Math.max(200, font.method_1727(clock + day) + 90), wantH = top;
         if (capsule) wantW = Math.max(120, font.method_1727(label) + 52);
         if (!notes.isEmpty()) {
@@ -480,7 +485,7 @@ final class Island {
         GuiSwitch.draw(ctx, font, clock, left + 17, y + 4, GuiSwitch.WHITE);
         String fps = mc.method_47599() + " FPS";
         if (w > font.method_1727(clock + day + fps) + 36) {
-            GuiSwitch.draw(ctx, font, day, cx - font.method_1727(day) / 2, y + 4, 0xFFD5DDE8);
+            GuiSwitch.draw(ctx, font, day, cx - font.method_1727(day) / 2, y + 4, mining ? 0xFF6EE787 : 0xFFD5DDE8);
             GuiSwitch.draw(ctx, font, fps, left + w - 9 - font.method_1727(fps), y + 4, 0xFFD5DDE8);
         }
 

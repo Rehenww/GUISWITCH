@@ -42,6 +42,8 @@ final class Compat {
 
     static class_4588 buffer(class_4597 consumers, class_1921 layer) { return consumers.getBuffer(layer); }
 
+    static class_1921 lines() { return class_1921.method_23594(); }
+
     static void lineWidth(class_4588 lines) {}
 
     static void registerWorld(GuiSwitch mod) {
@@ -65,6 +67,7 @@ final class Compat {
                 if (!Cinema.active()) mod.waypoints.beam(consumers, entry, camera);
                 Pet.draw(consumers, entry, camera);
                 Cosmetics.draw(consumers, entry, camera);
+                LiteMiner.draw(consumers, entry, camera);
             });
         } catch (Throwable t) {
             System.err.println("[GuiSwitch] Cirrus clouds and waypoint beam are not available: " + t);

@@ -54,11 +54,13 @@ public class ChatPlace extends BaseScreen {
     @Override
     protected boolean click(double mx, double my, int button) {
         if (my >= 8 && my < 26 && mx >= sw / 2 - 64 && mx < sw / 2 - 4) {
+            Sounds.play("click");
             mod.put("chat.x", 0);
             mod.put("chat.y", 0);
             return true;
         }
         if (my >= 8 && my < 26 && mx >= sw / 2 + 4 && mx < sw / 2 + 64) {
+            Sounds.play("click");
             method_25419();
             return true;
         }

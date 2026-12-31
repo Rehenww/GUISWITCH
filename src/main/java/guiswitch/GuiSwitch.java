@@ -88,6 +88,8 @@ public class GuiSwitch implements ClientModInitializer {
         class_304 cinema = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.cinema", 75));
         class_304 chatKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.chat", 72));
         class_304 tabKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.tab", 85));
+        class_304 mineKey = KeyBindingHelper.registerKeyBinding(Compat.key("key.guiswitch.liteminer", 66));
+        LiteMiner.register();
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             if (!broken) {
                 island.tick(client);
@@ -101,8 +103,12 @@ public class GuiSwitch implements ClientModInitializer {
                 combat.tick(client, number("combat.hp", 3) * 2);
                 auto.tick(client);
                 DamageFx.tick(client);
+                LiteMiner.tick(this, client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
+            }
+            while (mineKey.method_1436()) {
+                if (client.field_1724 != null) LiteMiner.toggle();
             }
             while (cinema.method_1436()) {
                 if (client.field_1724 != null) Cinema.toggle();
@@ -645,7 +651,7 @@ public class GuiSwitch implements ClientModInitializer {
     }
 
     /** Saklar yang bawaannya mati. */
-    private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "time", "island.compact", "biome",
+    private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
             "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {

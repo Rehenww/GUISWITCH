@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.6.2
+
+- LiteMiner: break one block and the connected blocks of the same type follow (32 to 1024). Singleplayer or self-hosted worlds only.
+- LiteMiner outline preview, optional hunger cost, toggle key (B), quick menu button and Island indicator.
+- New soft click sound in GuiSwitch menus.
+
 ## 1.6.1
 - Damage HUD effect: red edges, flash or shake when you take damage
 - Selected slot animation: slide, pop or glow
