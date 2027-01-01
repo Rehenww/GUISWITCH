@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.14.1", "Minimap and world map" };
+            "GuiSwitch 1.15.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -150,7 +150,11 @@ public class Menu extends BaseScreen {
         Backdrop.draw(ctx, vw + 1, V + 1, alpha);
         winW = Math.min(vw - 24, 660);
         winX = (vw - winW) / 2;
-        float zoom = 0.95f + 0.05f * Ui.spring(open) - 0.04f * close;
+        int move = menuMove();
+        float gone = 1 - Ui.spring(open) + close;
+        float zoom = move == 0 ? 0.95f + 0.05f * Ui.spring(open) - 0.04f * close : 1;
+        if (move == 1) Compat.translate(ctx, 0, 60 * gone);
+        if (move == 2) Compat.translate(ctx, -80 * gone, 0);
         Compat.translate(ctx, vw / 2f, V / 2f);
         Compat.scale(ctx, zoom, zoom);
         Compat.translate(ctx, -vw / 2f, -V / 2f);
@@ -931,7 +935,7 @@ public class Menu extends BaseScreen {
         List<Object[]> out = new ArrayList<>();
         Object[][] fixed = {
             { "HUD enabled", 0, "hud" }, { "Dynamic Island", ISLAND, "island" }, { "UI animations", EFFECTS, "ui.anim" },
-            { "Visual effects", EFFECTS, "ui.fx" }, { "RGB block outline", EFFECTS, "blockrgb" },
+            { "Visual effects", EFFECTS, "ui.fx" }, { "HUD glow and gradient", EFFECTS, "vfx.glow", "vfx shadow neon" }, { "Particles: hit and slot sparks", EFFECTS, "vfx.hit", "partikel" }, { "Crosshair hit pulse", EFFECTS, "vfx.cross" }, { "Health, hunger, XP bar trail", EFFECTS, "vfx.trail", "animasi" }, { "RGB block outline", EFFECTS, "blockrgb" },
             { "Remove dark backgrounds", EXTRAS, "nodark" }, { "Reset settings", 0, null },
             { "HUD type: transparent, dynamic, outline, text, neo", HUD, null },
             { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
@@ -1039,16 +1043,18 @@ public class Menu extends BaseScreen {
     }
 
     private void effectsPage(int cx, int right, int two, int cw, int y, int step) {
-        String[] tabs = { "General", "Transitions", "Combat HUD", "Background", "Hotbar & hit" };
-        int four = (cw - 24) / 5;
+        String[] tabs = { "General", "Motion", "Combat HUD", "Background", "Hotbar", "Visual FX" };
+        int four = (cw - 20) / 6;
         rh = 20;
         for (int i = 0; i < tabs.length; i++) {
             int n = i;
-            button(tabs[i], cx + i * (four + 6), y - 4, four, i == tab ? Theme.accent() : 0xFF56627A, () -> tab = n);
+            button(tabs[i], cx + i * (four + 4), y - 4, four, i == tab ? Theme.accent() : 0xFF56627A, () -> tab = n);
         }
         rh = 27;
         y += 24;
-        if (tab == 1) {
+        if (tab == 5) {
+            visualTab(cx, right, two, y);
+        } else if (tab == 1) {
             choice("Effect", "fx.style", Motion.STYLES, 0, cx, cw, y);
             choice("Easing", "fx.ease", Motion.EASINGS, 0, cx, cw, y + 48);
             int now = mod.number("fx.time", 300);
@@ -1061,6 +1067,8 @@ public class Menu extends BaseScreen {
             }
             text("Used when a HUD element appears or hides.", cx + 4, y + 148, 1, GREY);
             text("Needs \"HUD popups and effects\" on. Island keeps its own animation.", cx + 4, y + 160, 1, GREY);
+            cycle("Menu open and close", Vfx.MENU[menuMove()], cx, y + 176, cw,
+                    () -> mod.set("menu.anim", (menuMove() + 1) % Vfx.MENU.length));
         } else if (tab == 2) {
             toggle("Combat HUD", "combat.on", cx, y, cw);
             number("Low health", "combat.hp", new int[] { 0, 2, 3, 4, 5 }, 3, " hearts", cx, y + step, two);
@@ -1098,6 +1106,36 @@ public class Menu extends BaseScreen {
             toggle("Cinema: black bars", "cine.bars", cx, y + 5 * step, two);
             toggle("Cinema: hide hand", "cine.hand", right, y + 5 * step, two);
         }
+    }
+
+    private int menuMove() {
+        return Math.floorMod(mod.number("menu.anim", 0), Vfx.MENU.length);
+    }
+
+    private void visualTab(int cx, int right, int two, int y) {
+        int step = 26;
+        rh = 22;
+        int now = Vfx.current();
+        cycle("Preset", now < 0 ? "Custom" : Vfx.PRESETS[now], cx, y, two, () -> Vfx.preset((Vfx.current() + 1) % Vfx.PRESETS.length));
+        int half = (two - 6) / 2;
+        button("Save mine", right, y, half, Theme.accent(), Vfx::saveMine);
+        button("Load mine", right + half + 6, y, half, mod.text("saved.vfx") == null ? 0x8056627A : 0xFF56627A, Vfx::loadMine);
+        toggle("HUD glow", "vfx.glow", cx, y + step, two);
+        toggle("Gradient edge", "vfx.grad", right, y + step, two);
+        toggle("Soft shadow", "vfx.shadow", cx, y + 2 * step, two);
+        toggle("Bar trail", "vfx.trail", right, y + 2 * step, two);
+        toggle("Crosshair hit pulse", "vfx.cross", cx, y + 3 * step, two);
+        toggle("Hit sparks", "vfx.hit", right, y + 3 * step, two);
+        toggle("Slot sparks", "vfx.spark", cx, y + 4 * step, two);
+        toggle("Profile sweep", "vfx.sweep", right, y + 4 * step, two);
+        int color = Math.floorMod(mod.number("vfx.colors", 0), Vfx.COLOR_NAMES.length);
+        cycle("Colors", Vfx.COLOR_NAMES[color], cx, y + 5 * step, two, () -> mod.set("vfx.colors", (color + 1) % Vfx.COLOR_NAMES.length));
+        number("Effect length", "vfx.time", Vfx.TIMES, 500, " ms", right, y + 5 * step, two);
+        slider("Strength", mod.number("vfx.power", 100), 0, 200, "%", Theme.accent(), cx, y + 6 * step, two,
+                v -> mod.put("vfx.power", v));
+        button("Per element on/off", right, y + 6 * step, two, Theme.accent(),
+                () -> class_310.method_1551().method_1507(new Elements(mod)));
+        text("Bar trail is for the Health, Hunger and Experience HUD elements.", cx + 4, y + 7 * step + 3, 1, GREY);
     }
 
     private void autoPage(int cx, int right, int two, int cw, int y) {

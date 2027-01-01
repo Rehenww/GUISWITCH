@@ -109,6 +109,7 @@ public class GuiSwitch implements ClientModInitializer {
                 LiteMiner.tick(this, client);
                 Maps.tick(this, client);
                 Helpers.tick(this, client);
+                Vfx.tick(client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -188,6 +189,7 @@ public class GuiSwitch implements ClientModInitializer {
                     if (Cinema.amount() <= 0) {
                         waypoints.markers(ctx, mc);
                         damage.draw(ctx, mc);
+                        if (mc.field_1755 == null) Vfx.draw(ctx);
                     }
                     reveal(ctx, mc);
                     if (Cinema.amount() <= 0 && mc.field_1755 == null) LiteMiner.hud(ctx, mc.field_1772, hitTime);
@@ -319,9 +321,11 @@ public class GuiSwitch implements ClientModInitializer {
             Compat.scale(ctx, pulse, pulse);
             Compat.translate(ctx, -cx, -cy);
         }
+        Vfx.element = drawing ? key : null;
         try {
             return element(key, ctx, mc, x, y);
         } finally {
+            Vfx.element = null;
             if (push) Compat.pop(ctx);
             tint = 0;
             fade = 1;
@@ -569,7 +573,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Kembalikan satu elemen ke posisi dan gaya bawaan. */
     void reset(String key) {
-        for (String end : new String[] { ".x", ".y", ".s", ".c", ".a", ".r" }) cfg.remove(key + end);
+        for (String end : new String[] { ".x", ".y", ".s", ".c", ".a", ".r", ".fx" }) cfg.remove(key + end);
         if (key.equals("island")) cfg.remove("island.size");
     }
 
@@ -614,6 +618,7 @@ public class GuiSwitch implements ClientModInitializer {
         }
         overlay = p;
         hudAt = 0; // elemen meluncur masuk lagi
+        Vfx.sweep();
         if (on("auto.notify")) island.notice(p == null ? "Your own HUD" : "Preset: " + Auto.label(target),
                 p == null ? "Auto preset off" : why);
     }
@@ -661,18 +666,19 @@ public class GuiSwitch implements ClientModInitializer {
     boolean loadProfile(String name) {
         java.util.Properties points = new java.util.Properties();
         for (String k : cfg.stringPropertyNames()) {
-            if (k.endsWith(".list") || k.endsWith(".target")) points.setProperty(k, cfg.getProperty(k));
+            if (k.endsWith(".list") || k.endsWith(".target") || k.startsWith("saved.")) points.setProperty(k, cfg.getProperty(k));
         }
         if (!Profiles.load(name, cfg)) return false;
         cfg.putAll(points);
         hudAt = 0;
+        Vfx.sweep();
         save();
         return true;
     }
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "mine.hold", "sprint.auto", "spawns", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "mine.hold", "sprint.auto", "spawns", "vfx.glow", "vfx.grad", "vfx.shadow", "vfx.cross", "vfx.spark", "vfx.hit", "vfx.trail", "vfx.sweep", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus
@@ -694,7 +700,8 @@ public class GuiSwitch implements ClientModInitializer {
 
     void reset() {
         cfg.stringPropertyNames().stream().filter(k -> k.endsWith(".x") || k.endsWith(".y") || k.endsWith(".s")
-                        || k.endsWith(".c") || k.endsWith(".a") || k.endsWith(".r"))
+                        || k.endsWith(".c") || k.endsWith(".a") || k.endsWith(".r")
+                        || k.endsWith(".fx"))
                 .forEach(cfg::remove);
     }
 
@@ -883,17 +890,20 @@ public class GuiSwitch implements ClientModInitializer {
                 }
             }
             case "health":
-                return textPill(ctx, font, String.format(Locale.ROOT, "Health: %.1f / %.0f", p.method_6032(), p.method_6063()), x, y);
+                return barPill(ctx, font, String.format(Locale.ROOT, "Health: %.1f / %.0f", p.method_6032(), p.method_6063()), x, y,
+                        0, p.method_6032() / Math.max(1, p.method_6063()), 0xFFFF5566);
             case "hunger": {
                 try {
-                    return textPill(ctx, font, "Hunger: " + p.method_7344().method_7586() + " / 20", x, y);
+                    return barPill(ctx, font, "Hunger: " + p.method_7344().method_7586() + " / 20", x, y,
+                            1, p.method_7344().method_7586() / 20f, 0xFFE0A040);
                 } catch (LinkageError e) {
                     return null;
                 }
             }
             case "xp": {
                 try {
-                    return textPill(ctx, font, "Level " + p.field_7520 + "  (" + Math.round(p.field_7510 * 100) + "%)", x, y);
+                    return barPill(ctx, font, "Level " + p.field_7520 + "  (" + Math.round(p.field_7510 * 100) + "%)", x, y,
+                            2, p.field_7510, 0xFF7CFF6B);
                 } catch (LinkageError e) {
                     return null;
                 }
@@ -1232,6 +1242,7 @@ public class GuiSwitch implements ClientModInitializer {
     /** Latar satu kotak HUD menurut jenisnya. */
     static void panel(class_332 ctx, int type, int x, int y, int w, int h, int r, float a) {
         int round = Math.max(0, Math.min(cornerFor(type), Math.min(w, h) / 2));
+        if (type != TEXT) Vfx.under(ctx, x, y, w, h, round, a);
         switch (type) {
             case CLEAR: // latar VCraft
             case DYNAMIC: { // hanya pulaunya yang berbentuk kapsul; kotak lain memakai latar VCraft
@@ -1258,6 +1269,7 @@ public class GuiSwitch implements ClientModInitializer {
                 break;
             }
         }
+        if (type != TEXT) Vfx.over(ctx, x, y, w, h, round, a);
     }
 
     static float fade() {
@@ -1274,6 +1286,16 @@ public class GuiSwitch implements ClientModInitializer {
         pill(ctx, x, y, w, 13);
         draw(ctx, font, s, x + 4, y + 2, WHITE);
         return new int[] { w, 13 };
+    }
+
+    /** Pill teks dengan bar tipis kalau "Bar trail" dinyalakan. */
+    private static int[] barPill(class_332 ctx, class_327 font, String s, int x, int y, int id, float value, int color) {
+        int[] size = textPill(ctx, font, s, x, y);
+        if (Vfx.element != null) {
+            int left = Math.max(0, Math.min(x, ctx.method_51421() - size[0]));
+            Vfx.trail(ctx, id, value, left, y + 11, size[0], color);
+        }
+        return size;
     }
 
     static void draw(class_332 ctx, class_327 font, String s, int x, int y, int color) {

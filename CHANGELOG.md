@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.15.0
+
+- New: Visual FX tab (Effects page): HUD glow, gradient edge, soft shadow, hit pulse on the crosshair, hit and slot sparks, bar trail for Health/Hunger/XP, profile sweep.
+- New: presets Off, Soft, Neon and Party, plus save and load your own; colours, length and strength; FX on/off per HUD element.
+- New: menu open and close style (Zoom, Slide up, Slide side, Fade).
+- Fixed: the death waypoint was not saved when the waypoint list was full.
+- Fixed: loading a profile removed themes you saved after that profile was made.
+
 ## 1.14.1
 
 - Fixed auto sprint with the game option "Sprint: Toggle".

@@ -79,7 +79,8 @@ final class Waypoints {
     /** Menambah waypoint dan langsung melacaknya; null kalau daftar penuh. */
     Point add(String name, int x, int y, int z, String dim) {
         List<Point> list = new ArrayList<>(all());
-        if (list.size() >= MAX) return null;
+        // titik mati tetap disimpan walau daftar sudah penuh
+        if (list.size() >= MAX && !"Last death".equals(name)) return null;
         List<String> taken = new ArrayList<>();
         for (Point p : list) taken.add(p.name);
         name = clean(name);

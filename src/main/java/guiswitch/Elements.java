@@ -5,7 +5,7 @@ import net.minecraft.*;
 
 /** Pengaturan tiap elemen HUD satu per satu: tampil, kapan, ukuran, dan transparansi. */
 public class Elements extends BaseScreen {
-    private static final int ROW = 18, W = 400;
+    private static final int ROW = 18, W = 432;
     private final GuiSwitch mod;
     private final List<int[]> hits = new ArrayList<>();
     private final List<Runnable> actions = new ArrayList<>();
@@ -52,6 +52,7 @@ public class Elements extends BaseScreen {
         head("When", x + 160, 24);
         head("Size", x + 246, 24);
         head("Opacity", x + 326, 24);
+        head("FX", x + 396, 24);
         for (int r = 0; r < rows && page * rows + r < GuiSwitch.KEYS.length; r++) {
             int i = page * rows + r, y = 36 + r * ROW;
             String key = GuiSwitch.KEYS[i];
@@ -65,6 +66,8 @@ public class Elements extends BaseScreen {
             int size = island ? Math.round(Island.size() * 100) : Math.round(mod.elementScale(key) * 100);
             stepper(x + 212, y, size, island ? 75 : 50, island ? 150 : 200, 10, island ? "island.size" : key + ".s");
             stepper(x + 300, y, Math.max(20, Math.min(100, mod.number(key + ".a", 100))), 20, 100, 10, key + ".a");
+            boolean fx = mod.on(key + ".fx");
+            if (!island) button(fx ? "On" : "Off", x + 388, y, 34, fx, () -> mod.flip(key + ".fx"));
         }
         int bottom = high - 24;
         button("< Prev", x + 10, bottom, 56, false, () -> page--);
