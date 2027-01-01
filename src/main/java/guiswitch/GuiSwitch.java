@@ -108,6 +108,7 @@ public class GuiSwitch implements ClientModInitializer {
                 DamageFx.tick(client);
                 LiteMiner.tick(this, client);
                 Maps.tick(this, client);
+                Helpers.tick(this, client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -671,7 +672,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Saklar yang bawaannya mati. */
     private static final Set<String> OFF = new HashSet<>(Arrays.asList("hud.themed", "random", "mine.on", "time", "island.compact", "biome",
-            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "mine.hold", "cross.on", "cross.dynamic", "sound.hover"));
+            "dimension", "weather", "health", "hunger", "xp", "ping", "auto.on", "combat.on", "cps", "keyboard", "scanner", "scanner.players", "info", "perf", "stats", "light", "portal", "saturation", "stopwatch", "map.square", "mine.hold", "sprint.auto", "spawns", "cross.on", "cross.dynamic", "sound.hover"));
 
     boolean on(String key) {
         // saklar utama mematikan semua animasi sekaligus

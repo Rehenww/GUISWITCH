@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.14.0
+
+- Auto sprint (Extras).
+- Mob spawn marks: red crosses on dark floors nearby (Extras).
+- Island alerts for bedtime and a full inventory.
+- Delete waypoints from the world map list.
+- Fixed overlapping buttons on the Island page.
+
 ## 1.13.1
 
 - Fixed striped patches on the map around the player.

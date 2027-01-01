@@ -91,6 +91,7 @@ public final class Compat {
                 Pet.draw(consumers, entry, camera);
                 Cosmetics.draw(consumers, entry, camera);
                 LiteMiner.draw(consumers, entry, camera);
+                Helpers.draw(consumers, entry, camera);
             });
         } catch (Throwable t) {
             System.err.println("[GuiSwitch] Cirrus clouds and waypoint beam are not available: " + t);

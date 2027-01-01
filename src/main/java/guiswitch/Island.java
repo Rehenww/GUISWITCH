@@ -5,11 +5,13 @@ import net.minecraft.*;
 
 /** Dynamic Island 2.0 (jam, hari, FPS, notifikasi bergaya lirik) dan kompas di bawahnya. */
 final class Island {
-    static final String[] TYPES = { "item", "advancement", "health", "armor", "tool", "biome", "dimension", "effect", "death", "level", "mob", "village" };
-    static final String[] TYPE_NAMES = { "Item pickup", "Achievements", "Health", "Armor", "Tools", "New biome", "Dimension", "Effects", "Death", "XP level", "Mob alert", "Village" };
+    static final String[] TYPES = { "item", "advancement", "health", "armor", "tool", "biome", "dimension", "effect", "death", "level", "mob", "village", "sleep", "full" };
+    static final String[] TYPE_NAMES = { "Item pickup", "Achievements", "Health", "Armor", "Tools", "New biome", "Dimension", "Effects", "Death", "XP level", "Mob alert", "Village", "Bedtime", "Inventory full" };
     private static final int ITEM = 0, ADVANCEMENT = 1, HEALTH = 2, ARMOR = 3, TOOL = 4, BIOME = 5,
             DIMENSION = 6, EFFECT = 7, DEATH = 8, LEVEL = 9;
     static final int MOB = 10, VILLAGE = 11;
+    private static final int SLEEP = 12, FULL = 13;
+    private boolean toldSleep, wasFull;
 
     /** Satu baris riwayat untuk Notification Center (hanya selama game berjalan). */
     static final class Entry {
@@ -35,7 +37,9 @@ final class Island {
         { ".######.", "########", "#..##..#", "#..##..#", "########", "###..###", ".######.", ".#.##.#." },
         { "...##...", "..####..", ".######.", "########", "..####..", "..####..", "..####..", "..####.." },
         { "########", "########", "#..##..#", "#..##..#", "###..###", "##....##", "##.##.##", "########" },
-        { "...##...", "..####..", ".######.", "########", ".#....#.", ".#.##.#.", ".#.##.#.", ".######." } };
+        { "...##...", "..####..", ".######.", "########", ".#....#.", ".#.##.#.", ".#.##.#.", ".######." },
+        { "..####..", ".###....", "###.....", "###.....", "###.....", "###....#", ".######.", "..####.." },
+        { "########", "#.####.#", "########", "#..##..#", "########", "#.####.#", "########", "########" } };
 
     private static final String[] CHEST = { "........", "########", "#......#", "###..###", "#..##..#", "#......#", "########", "........" },
             SHIELD = { "########", "#......#", "#.####.#", "#.####.#", "#.####.#", ".#.##.#.", "..#..#..", "...##..." };
@@ -121,6 +125,8 @@ final class Island {
             checkEffects(p);
             checkLevel(p);
             if (ticks % 10 == 0) checkBiome(mc, p);
+            if (ticks % 20 == 0) checkBed(mc);
+            checkFull(p);
         }
         // selama inventory atau chest terbuka, hitungan ditahan sampai ditutup
         if (mc.field_1755 != null && Anim.isA(mc.field_1755, "net.minecraft.class_465")) return;
@@ -168,6 +174,21 @@ final class Island {
         }
         // baru boleh memberi tahu lagi setelah darah cukup pulih
         if (level > health || part > 0.5f) health = level;
+    }
+
+    /** Sekali tiap malam, hanya di Overworld. */
+    private void checkBed(class_310 mc) {
+        if (!"minecraft:overworld".equals(dimension)) return;
+        long time = Math.floorMod(mc.field_1687.method_8532(), 24000L);
+        boolean night = time >= 12542 && time < 23460;
+        if (night && !toldSleep && wants(SLEEP)) add(SLEEP, null, "You can sleep now", "Night has started", 0xFF9DB7FF, -1);
+        toldSleep = night;
+    }
+
+    private void checkFull(class_746 p) {
+        boolean full = p.method_31548().method_7376() < 0;
+        if (full && !wasFull && wants(FULL)) add(FULL, null, "Inventory full", "No empty slot left", 0xFFFFB454, -1);
+        wasFull = full;
     }
 
     /** Peringatan dari fitur lain (World Scanner). */

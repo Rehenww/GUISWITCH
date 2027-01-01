@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.13.1", "Minimap and world map" };
+            "GuiSwitch 1.14.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -731,6 +731,8 @@ public class Menu extends BaseScreen {
                 pick("Hat (3D)", "hat", Cosmetics.HATS, cx, y + 5 * step, two);
                 pick("Wings (3D)", "wings", Cosmetics.WINGS, right, y + 5 * step, two);
                 toggle("Item card above hotbar", "itemcard", cx, y + 6 * step, two);
+                toggle("Auto sprint", "sprint.auto", cx, y + 7 * step, two);
+                toggle("Mob spawn marks", "spawns", right, y + 7 * step, two);
                 slider("Pet size", mod.number("pet.size", 100), 50, 200, "%", Theme.accent(), right, y + 6 * step, two,
                         v -> mod.put("pet.size", v));
                 break;
@@ -964,6 +966,8 @@ public class Menu extends BaseScreen {
             { "LiteMiner shape", MINE, null, "tunnel 3x3 stairs shapeless vein hold scroll" },
             { "LiteMiner outline preview", MINE, "mine.outline" }, { "LiteMiner hunger cost", MINE, "mine.hunger" },
             { "Menu style", 0, null, "sidebar tabs folders rail layout" }, { "Favorite pages", 0, null, "star pin" },
+            { "Auto sprint", EXTRAS, "sprint.auto", "lari run" }, { "Mob spawn marks", EXTRAS, "spawns", "light overlay cahaya gelap" },
+            { "Bedtime and inventory full alerts", ISLAND, null, "tidur sleep penuh" },
             { "Minimap", MAP, "minimap", "peta map radar" }, { "World map", MAP, null, "peta besar" },
             { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" },
             { "LiteMiner outline color", MINE, null, "warna rainbow" },
@@ -1540,8 +1544,9 @@ public class Menu extends BaseScreen {
         slider("Duration", mod.number("island.seconds", 4), 2, 10, "s", Theme.accent(), cx, y + 3 * step, w,
                 v -> mod.put("island.seconds", v));
         toggle("Compact when idle", "island.compact", right, y + 3 * step, w);
+        int third = (cw - 12) / 3;
         for (int i = 0; i < Island.TYPES.length; i++) {
-            toggle(Island.TYPE_NAMES[i], "note." + Island.TYPES[i], i % 2 == 0 ? cx : right, y + (4 + i / 2) * step, w);
+            toggle(Island.TYPE_NAMES[i], "note." + Island.TYPES[i], cx + i % 3 * (third + 6), y + (4 + i / 3) * step, third);
         }
         int shape = mod.number("island.shape", 0) == 1 ? 1 : 0;
         cycle("Shape", shape == 1 ? "Notch" : "Floating", cx, y + 9 * step, w, () -> mod.set("island.shape", 1 - shape));

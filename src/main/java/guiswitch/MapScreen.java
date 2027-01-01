@@ -32,7 +32,8 @@ public class MapScreen extends BaseScreen {
     private boolean follow = true, pressed, list;
     private int[] picked; // x, z dunia
     private String message = "";
-    private long messageAt, frameAt;
+    private long messageAt, frameAt, askAt;
+    private String asking = "";
     private final List<Spot> spots = new ArrayList<>();
     private class_332 ctx;
     private class_327 font;
@@ -203,7 +204,7 @@ public class MapScreen extends BaseScreen {
         for (Waypoints.Point w : mod.waypoints.all()) if (w.dim.equals(dim)) here.add(w);
         here.sort(Comparator.comparingInt(w -> Waypoints.distance(w, p)));
         int rows = Math.min(here.size(), Math.max(1, (sh - 110) / 18));
-        card(6, 56, 150, 20 + Math.max(1, rows) * 18);
+        card(6, 56, 176, 20 + Math.max(1, rows) * 18);
         write("Waypoints (" + here.size() + ")", 12, 62, DIM);
         if (here.isEmpty()) write("None yet. Tap the map.", 12, 78, 0xFFFFFFFF);
         for (int i = 0; i < rows; i++) {
@@ -211,6 +212,21 @@ public class MapScreen extends BaseScreen {
             int y = 73 + i * 18;
             if (mx >= 9 && mx < 153 && my >= y && my < y + 17) Ui.smooth(ctx, 9, y, 144, 17, 5, 0x30FFFFFF);
             Maps.dot(ctx, 16, y + 8, Waypoints.tint(w));
+            // hapus: ketuk dua kali supaya tidak terhapus tidak sengaja
+            boolean sure = asking.equals(w.name) && System.currentTimeMillis() - askAt < 3000;
+            Ui.smooth(ctx, 158, y + 2, 20, 13, 5, sure ? 0xFFE0394B : 0x30FFFFFF);
+            write(sure ? "ok?" : "x", sure ? 160 : 166, y + 5, 0xFFFFFFFF);
+            spots.add(new Spot(156, y, 24, 17, () -> {
+                if (asking.equals(w.name) && System.currentTimeMillis() - askAt < 3000) {
+                    mod.waypoints.delete(w.name);
+                    message = w.name + " deleted";
+                    messageAt = System.currentTimeMillis();
+                    asking = "";
+                } else {
+                    asking = w.name;
+                    askAt = System.currentTimeMillis();
+                }
+            }));
             String far = Waypoints.distance(w, p) + " m", name = w.name;
             while (name.length() > 1 && font.method_1727(name) > 118 - font.method_1727(far)) name = name.substring(0, name.length() - 1);
             write(name, 24, y + 5, 0xFFFFFFFF);
