@@ -5,10 +5,10 @@ import net.minecraft.*;
 
 /** Peta dunia layar penuh: geser, zoom halus, daftar waypoint, dan ketuk untuk memilih titik. */
 public class MapScreen extends BaseScreen {
-    private static final double[] LEVELS = { 0.25, 0.5, 1, 2, 4 };
+    private static final double[] LEVELS = { 0.125, 0.25, 0.5, 1, 2, 4, 8 };
     private static final int PANEL = 0xF012141C, EDGE = 0x30FFFFFF, DIM = 0xFF9AA5BA;
     private static final Maps.Surface surface = new Maps.Surface("map_world");
-    private static int level = 2;
+    private static int level = 3;
 
     private static final class Spot {
         final int x, y, w, h;
@@ -82,6 +82,10 @@ public class MapScreen extends BaseScreen {
                 if (x < -40 || y < -20 || x > sw + 40 || y > sh + 30) continue;
                 Maps.pin(ctx, x, y, Waypoints.tint(w));
                 pill(w.name + "  " + Waypoints.distance(w, p) + " m", x, y + 3, Waypoints.tint(w));
+            }
+            if (mod.on("map.entities") && scale >= 0.5) {
+                int hx = screenX(p.method_23317()), hy = screenY(p.method_23321());
+                Maps.entities(ctx, mc, p, hx, hy, scale, 0, Math.max(sw, sh), false);
             }
             int px = screenX(p.method_23317()), py = screenY(p.method_23321());
             float pulse = ms % 1600 / 1600f;

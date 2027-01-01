@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.12.0", "Minimap and world map" };
+            "GuiSwitch 1.13.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -806,9 +806,9 @@ public class Menu extends BaseScreen {
         toggle("Mobs and players", "map.entities", cx, y + 62, two);
         toggle("Waypoints", "map.waypoints", right, y + 62, two);
         text("Size", cx + 4, y + 97, 1, GREY);
-        segments(Maps.SIZE_NAMES, Math.floorMod(mod.number("map.size", 1), 3), cx, y + 108, cw, n -> mod.set("map.size", n));
+        segments(Maps.SIZE_NAMES, Math.floorMod(mod.number("map.size", 1), Maps.SIZE_NAMES.length), cx, y + 108, cw, n -> mod.set("map.size", n));
         text("Zoom", cx + 4, y + 140, 1, GREY);
-        segments(Maps.ZOOM_NAMES, Math.floorMod(mod.number("map.zoom", 1), 3), cx, y + 151, cw, n -> mod.set("map.zoom", n));
+        segments(Maps.ZOOM_NAMES, Math.floorMod(mod.number("map.zoom", 1), Maps.ZOOM_NAMES.length), cx, y + 151, cw, n -> mod.set("map.zoom", n));
         button("Open world map (J)", cx, y + 186, two, Theme.accent(),
                 () -> class_310.method_1551().method_1507(new MapScreen(mod)));
         button("Add waypoint here", right, y + 186, two, Theme.accent(), () -> mod.waypoints.addHere());

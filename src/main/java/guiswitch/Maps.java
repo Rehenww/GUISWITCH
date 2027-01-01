@@ -8,10 +8,10 @@ import net.minecraft.*;
 
 /** Minimap dan peta dunia: memindai chunk yang sudah dimuat klien, lalu menggambarnya sebagai tekstur. */
 final class Maps {
-    static final int[] SIZES = { 64, 84, 108 };
-    static final String[] SIZE_NAMES = { "Small", "Medium", "Large" };
-    static final double[] ZOOMS = { 0.5, 1, 2 };
-    static final String[] ZOOM_NAMES = { "Far", "Normal", "Near" };
+    static final int[] SIZES = { 64, 84, 108, 140 };
+    static final String[] SIZE_NAMES = { "Small", "Medium", "Large", "Huge" };
+    static final double[] ZOOMS = { 0.5, 1, 2, 0.25 };
+    static final String[] ZOOM_NAMES = { "Far", "Normal", "Near", "Wide" };
     static final int EMPTY = 0xFF14171F;
 
     private static final int RADIUS = 12, PER_TICK = 4, MARGIN = 4;
@@ -207,7 +207,7 @@ final class Maps {
         return new int[] { size, size + 8 + h };
     }
 
-    private static void entities(class_332 ctx, class_310 mc, class_746 p, int cx, int cy, double scale, double angle,
+    static void entities(class_332 ctx, class_310 mc, class_746 p, int cx, int cy, double scale, double angle,
             float limit, boolean round) {
         int shown = 0;
         for (class_1297 e : mc.field_1687.method_18112()) {

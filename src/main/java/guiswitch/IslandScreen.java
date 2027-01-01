@@ -68,6 +68,8 @@ public class IslandScreen extends BaseScreen {
         int vw = Math.round(ctx.method_51421() / scale);
         hits.clear();
         actions.clear();
+        Number gui = mc.method_22683().method_4495();
+        Ui.fine = Math.max(2, Math.min(8, (int) Math.round(gui.doubleValue() * scale)));
         Compat.push(ctx);
         Compat.scale(ctx, scale, scale);
         ctx.method_25294(0, 0, vw + 1, V + 1, Ui.alpha(0x80000000, open * (1 - close)));
@@ -88,6 +90,7 @@ public class IslandScreen extends BaseScreen {
         float a = Ui.clamp((open - 0.45f) / 0.55f) * (1 - Ui.clamp(close * 2));
         if (a > 0.03f) content(ctx, font, mc, p, notes, (vw - W) / 2, top, top + h, a);
         Compat.pop(ctx);
+        Ui.fine = 0;
     }
 
     private void text(class_332 ctx, class_327 font, String s, float x, float y, int color, float a) {

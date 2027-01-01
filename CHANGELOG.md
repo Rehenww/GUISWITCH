@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.13.0
+
+- Map colors: stronger terrain relief, richer colors, clearer shallow and deep water, less speckle when zoomed out.
+- World map: two more zoom levels, mobs and players shown.
+- Minimap: new "Huge" size and "Wide" zoom.
+- Dynamic Island: smooth round corners at screen resolution, always rounded.
+
 ## 1.12.0
 
 - New default menu style "Block board": big colored tiles for Map, LiteMiner, HUD, Style and Pet & Outfit.

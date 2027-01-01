@@ -10,6 +10,8 @@ public final class Ui {
     private static boolean searched, batching;
     /** Mode hemat untuk menu: tanpa tepi halus dan kilap bertingkat. */
     static boolean lite;
+    /** Piksel layar per satuan GUI. Lebih dari 1: lengkungan digambar per piksel layar dan dihaluskan. */
+    static int fine;
 
     /** Gambar banyak kotak dalam satu kiriman ke GPU (DrawContext.draw(Runnable)). */
     public static void batch(class_332 ctx, Runnable r) {
@@ -77,6 +79,10 @@ public final class Ui {
         if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
         // pengaturan "Menu corners": hanya untuk kartu, tombol, dan jendela (bukan titik dan sakelar)
         if (w >= 14 && h >= 14) r = Math.min(20, Math.round(r * menuCorner() / 6f));
+        if (fine > 1) {
+            round(ctx, x, y, w, h, r, color);
+            return;
+        }
         Compat.push(ctx);
         Compat.scale(ctx, 0.5f, 0.5f);
         round(ctx, x * 2, y * 2, w * 2, h * 2, r * 2, color);
@@ -104,6 +110,14 @@ public final class Ui {
     private static void shape(class_332 ctx, int x, int y, int w, int h, int r, int color, boolean outline) {
         if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+        if (fine > 1 && r > 0) {
+            int s = fine;
+            Compat.push(ctx);
+            Compat.scale(ctx, 1f / s, 1f / s);
+            crisp(ctx, x * s, y * s, w * s, h * s, r * s, color, outline ? s : 0);
+            Compat.pop(ctx);
+            return;
+        }
         int soft = alpha(color, 0.4f);
         int i = 0;
         while (i < r) {
@@ -134,6 +148,66 @@ public final class Ui {
         } else {
             edges(ctx, x, w, y + r, y + h - r, color);
         }
+    }
+
+    /** Kotak bulat pada resolusi layar; tepi lengkung dihitung cakupannya tiap piksel. line > 0: garis saja. */
+    private static void crisp(class_332 ctx, int x, int y, int w, int h, int r, int color, int line) {
+        int alpha = color >>> 24, rgb = color & 0xFFFFFF;
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            int from = -1;
+            for (int j = 0; j < r; j++) {
+                double dx = r - j - 0.5, d = Math.sqrt(dx * dx + dy * dy);
+                double cover = Math.max(0, Math.min(1, r + 0.5 - d));
+                if (line > 0) cover -= Math.max(0, Math.min(1, r - line + 0.5 - d));
+                if (line == 0 && cover >= 1) {
+                    from = j; // sisa baris ini penuh
+                    break;
+                }
+                int a = (int) Math.round(alpha * cover);
+                if (a <= 0) continue;
+                int c = a << 24 | rgb;
+                ctx.method_25294(x + j, y + i, x + j + 1, y + i + 1, c);
+                ctx.method_25294(x + w - j - 1, y + i, x + w - j, y + i + 1, c);
+                ctx.method_25294(x + j, y + h - i - 1, x + j + 1, y + h - i, c);
+                ctx.method_25294(x + w - j - 1, y + h - i - 1, x + w - j, y + h - i, c);
+            }
+            int left = from >= 0 ? x + from : x + r, right = from >= 0 ? x + w - from : x + w - r;
+            if (line == 0 || i < line) {
+                if (right > left) {
+                    ctx.method_25294(left, y + i, right, y + i + 1, color);
+                    ctx.method_25294(left, y + h - i - 1, right, y + h - i, color);
+                }
+            }
+        }
+        if (h > r * 2) {
+            if (line == 0) ctx.method_25294(x, y + r, x + w, y + h - r, color);
+            else {
+                ctx.method_25294(x, y + r, x + line, y + h - r, color);
+                ctx.method_25294(x + w - line, y + r, x + w, y + h - r, color);
+            }
+        }
+    }
+
+    /** Bahu cekung halus di kiri dan kanan poni (dari baris top ke bawah). */
+    static void flare(class_332 ctx, int left, int top, int w, int size, int color) {
+        int s = Math.max(1, fine), f = size * s, alpha = color >>> 24, rgb = color & 0xFFFFFF;
+        Compat.push(ctx);
+        Compat.scale(ctx, 1f / s, 1f / s);
+        for (int i = 0; i < f; i++) {
+            double dy = f - i - 0.5, width = f - Math.sqrt(Math.max(0, (double) f * f - dy * dy));
+            int full = (int) width, a = (int) Math.round(alpha * (width - full));
+            int y = top * s + i, l = left * s, r = (left + w) * s;
+            if (full > 0) {
+                ctx.method_25294(l - full, y, l, y + 1, color);
+                ctx.method_25294(r, y, r + full, y + 1, color);
+            }
+            if (a > 0) {
+                ctx.method_25294(l - full - 1, y, l - full, y + 1, a << 24 | rgb);
+                ctx.method_25294(r + full, y, r + full + 1, y + 1, a << 24 | rgb);
+            }
+        }
+        Compat.pop(ctx);
     }
 
     private static void edges(class_332 ctx, int x, int w, int top, int bottom, int color) {

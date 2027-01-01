@@ -445,7 +445,10 @@ final class Island {
         Compat.translate(ctx, cx + shake, y + slideIn);
         Compat.scale(ctx, scale * (1 + pop), scale * (1 + pop));
         Compat.translate(ctx, -cx, -y);
-        int capRound = Math.min(h / 2, GuiSwitch.corner >= 0 ? GuiSwitch.corner : mod.number("hud.round", 11));
+        // pulau selalu bulat: paling sedikit radius 10, pil penuh saat pendek
+        int capRound = Math.min(h / 2, Math.max(10, GuiSwitch.corner >= 0 ? GuiSwitch.corner : mod.number("hud.round", 11)));
+        Number gui = mc.method_22683().method_4495();
+        Ui.fine = Math.max(2, Math.min(8, (int) Math.round(gui.doubleValue() * scale)));
         if (fresh < 0.7f && fx) { // cincin cahaya melebar
             int grow = 1 + Math.round(Ui.easeOut(fresh / 0.7f) * 9);
             Ui.ring(ctx, left - grow, y - grow / 2, w + grow * 2, h + grow, capRound + grow / 2,
@@ -459,7 +462,10 @@ final class Island {
         } else if (capsule) { // pil hitam pekat
             Ui.round(ctx, left, y, w, h, capRound, GuiSwitch.bg(Math.min(255, alpha + 55) << 24 | 0x0A0A0E, own));
         } else {
-            GuiSwitch.panel(ctx, type, left, y, w, h, Math.min(h / 2, 10), (type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity) * own);
+            int before = GuiSwitch.corner;
+            GuiSwitch.corner = capRound;
+            GuiSwitch.panel(ctx, type, left, y, w, h, capRound, (type == GuiSwitch.CLEAR ? Math.min(1, opacity * 1.3f) : opacity) * own);
+            GuiSwitch.corner = before;
         }
 
         if (capsule) {
@@ -538,6 +544,7 @@ final class Island {
                     Ui.alpha(notes.get(0).color, 0.95f));
         }
         Compat.pop(ctx);
+        Ui.fine = 0;
         area[0] = cx - Math.round(w * scale / 2);
         area[1] = y;
         area[2] = cx + Math.round(w * scale / 2);
@@ -550,12 +557,7 @@ final class Island {
     private static void notch(class_332 ctx, int left, int y, int w, int h, int round, int up, int color) {
         int top = y - up;
         Ui.round(ctx, left, top - round, w, up + h + round, round, color); // lengkung atas ada di luar layar
-        for (int i = 0; i < 6; i++) {
-            int flare = (6 - i) * (6 - i) / 6;
-            if (flare == 0) break;
-            ctx.method_25294(left - flare, top + i, left, top + i + 1, color);
-            ctx.method_25294(left + w, top + i, left + w + flare, top + i + 1, color);
-        }
+        Ui.flare(ctx, left, top, w, 7, color);
     }
 
     /** Teks diam: jam dan tempat. */

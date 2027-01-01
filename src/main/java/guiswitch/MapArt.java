@@ -16,16 +16,29 @@ final class MapArt {
      * sedikit lebih terang; grain memberi butiran halus supaya tidak rata seperti cat.
      */
     static int terrain(int rgb, int height, int north, int west, int x, int z, double grain) {
-        double slope = Math.max(-0.3, Math.min(0.24, (height - north) * 0.085 + (height - west) * 0.055));
-        double high = Math.max(-0.1, Math.min(0.12, (height - 64) * 0.0018));
+        // cahaya dari barat laut: lereng menghadap cahaya terang, sebaliknya jatuh bayangan
+        double slope = Math.max(-0.42, Math.min(0.34, (height - north) * 0.125 + (height - west) * 0.085));
+        double high = Math.max(-0.16, Math.min(0.2, (height - 64) * 0.003));
         int hash = (x * 73428767 ^ z * 91227153) >>> 13 & 15;
-        return Mesh.shade(rgb, 1 + slope + high + (hash / 15.0 - 0.5) * grain);
+        return Mesh.shade(vivid(rgb, 1.22), 1 + slope + high + (hash / 15.0 - 0.5) * grain);
+    }
+
+    /** Warna lebih hidup: tiap kanal dijauhkan dari abu-abunya. */
+    static int vivid(int rgb, double k) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+        double grey = r * 0.3 + g * 0.59 + b * 0.11;
+        int out = 0;
+        for (int c : new int[] { r, g, b }) out = out << 8 | (int) Math.max(0, Math.min(255, Math.round(grey + (c - grey) * k)));
+        return out;
     }
 
     /** Air bening di tepi dangkal, makin pekat dan gelap di tempat dalam. */
     static int water(int floor, int tint, int depth) {
-        int deep = Mesh.shade(tint, Math.max(0.55, 0.98 - depth * 0.028)) & 0xFFFFFF;
-        return mix(floor, deep, 0.52 + depth * 0.075);
+        // dangkal: kehijauan terang dan dasarnya terlihat; dalam: biru tua
+        int shallow = mix(tint, 0x5FD6D0, 0.45);
+        int deep = Mesh.shade(tint, Math.max(0.42, 0.95 - depth * 0.045)) & 0xFFFFFF;
+        int water = mix(shallow, deep, depth / 7.0);
+        return mix(floor, water, 0.55 + depth * 0.09);
     }
 
     /**
