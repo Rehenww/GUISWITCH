@@ -24,10 +24,10 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.11.0", "Minimap and world map" };
-    /** Gaya menu yang bisa dipilih pemain; bawaannya tab di atas. */
-    static final String[] STYLES = { "Folders", "Icon rail", "Top tabs" };
-    private static final int FOLDERS = 0, RAIL = 1, TABS = 2, ABOUT = 19;
+            "GuiSwitch 1.12.0", "Minimap and world map" };
+    /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
+    static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
+    private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
     private static final String[] GROUPS = { "Home", "HUD", "Style", "World", "Tools" };
     private static final int[][] MEMBERS = { { 0, PROFILES, STATS, ABOUT }, { HUD, ISLAND, NOTIFICATIONS, AUTO, CHAT },
             { THEMES, COLORS, CROSSHAIR, EFFECTS, SOUND }, { SKY, MAP, WAYPOINTS, SCANNER, DAMAGE }, { MINE, EXTRAS } };
@@ -42,6 +42,10 @@ public class Menu extends BaseScreen {
     // kolom pencarian (null = tidak mencari) dan isian waypoint
     private String query, input, renaming;
     private static int page;
+    // Block board: papan depan, satu halaman, atau daftar semua halaman
+    private static final int HOME = 0, PAGE = 1, ALL = 2;
+    private static boolean direct;
+    private int view = HOME, inset;
 
     private static final class Slider {
         final int id, x, w, min, max;
@@ -78,6 +82,8 @@ public class Menu extends BaseScreen {
     Menu(GuiSwitch mod) {
         super(class_2561.method_43470("GuiSwitch"));
         this.mod = mod;
+        if (direct) view = PAGE;
+        direct = false;
         for (int i = 0; i < knob.length; i++) knob[i] = -1;
         typing = null;
         Sounds.play("open");
@@ -85,6 +91,7 @@ public class Menu extends BaseScreen {
 
     static void open(int n) {
         page = n;
+        direct = true;
     }
 
     private float since(long t) {
@@ -147,15 +154,24 @@ public class Menu extends BaseScreen {
         Compat.translate(ctx, vw / 2f, V / 2f);
         Compat.scale(ctx, zoom, zoom);
         Compat.translate(ctx, -vw / 2f, -V / 2f);
+        int style = style();
+        if (style == BOARD && view == HOME && query == null) {
+            board(vw);
+            Compat.pop(ctx);
+            return;
+        }
         Ui.surface(ctx, winX, WIN_Y, winW, WIN_H, 10, alpha);
         ctx.method_25294(winX + 40, WIN_Y - 1, winX + winW - 40, WIN_Y + 1, a(Theme.accent()));
-        int style = style(), nav = style == FOLDERS ? 136 : style == RAIL ? 148 : 0;
+        int nav = style == FOLDERS ? 136 : style == RAIL ? 148 : 0;
         Backdrop.decor(ctx, winX + nav + 4, WIN_Y + 4, winW - nav - 8, WIN_H - 8, alpha * 0.45f);
         if (style == FOLDERS) folders(winX, nav);
         else if (style == RAIL) rail(winX, nav);
-        else tabs(winX, winW);
-        panel(winX + nav, winW - nav);
-        star(winX + winW - 58, WIN_Y + 8);
+        else if (style == TABS) tabs(winX, winW);
+        inset = style == BOARD ? 30 : 0;
+        if (style == BOARD) back(winX + 10, WIN_Y + 10);
+        if (style == BOARD && view == ALL && query == null) allPages(winX, winW);
+        else panel(winX + nav, winW - nav);
+        if (style != BOARD || view != ALL) star(winX + winW - 58, WIN_Y + 8);
         closeButton(winX + winW - 30, WIN_Y + 8);
         Compat.pop(ctx);
     }
@@ -202,7 +218,7 @@ public class Menu extends BaseScreen {
     }
 
     private int style() {
-        return Math.floorMod(mod.number("menu.style", TABS), STYLES.length);
+        return Math.floorMod(mod.number("menu.look", BOARD), STYLES.length);
     }
 
     private static int group(int n) {
@@ -301,6 +317,198 @@ public class Menu extends BaseScreen {
         }
     }
 
+    // ---------- Block board ----------
+
+    /** Papan depan: kotak besar berwarna untuk fitur utama. */
+    private void board(int vw) {
+        int w = Math.min(vw - 20, 580), x = (vw - w) / 2, wide = (w - 18) * 212 / 562, col = (w - 18 - wide) / 2;
+        int x2 = x + wide + 9, x3 = x2 + col + 9, last = x + w - x3;
+        item = 0;
+
+        block(x, 22, 31, 31, 8, 0xFFFFB020);
+        text("G", x + 10, 29, 2.2f, 0xFF1A1206);
+        text("GuiSwitch", x + 39, 27, 1.7f, WHITE);
+        text("by Renewww", x + 39, 43, 1, 0xFFB9C4D6);
+        int close = x + w - 26, fps = close - 57, find = x + 47 + Math.round(font.method_1727("GuiSwitch") * 1.7f), fw = fps - find - 8;
+        block(find, 24, fw, 26, 7, over(find, 24, fw, 26) ? 0xFF222838 : 0xFF151822);
+        text(fit("Find anything", fw - 16), find + 10, 33, 1, GREY);
+        hit(find, 24, fw, 26, () -> {
+            query = "";
+            input = typing = null;
+            pageAt = System.nanoTime();
+        });
+        block(fps, 24, 49, 26, 7, 0xFF151822);
+        String rate = class_310.method_1551().method_47599() + " FPS";
+        text(rate, fps + (49 - font.method_1727(rate)) / 2f, 33, 1, 0xFFC8FF3D);
+        block(close, 24, 26, 26, 7, over(close, 24, 26, 26) ? 0xFFB23A48 : 0xFF151822);
+        for (int i = 0; i < 7; i++) {
+            ctx.method_25294(close + 10 + i, 33 + i, close + 11 + i, 34 + i, a(WHITE));
+            ctx.method_25294(close + 16 - i, 33 + i, close + 17 - i, 34 + i, a(WHITE));
+        }
+        hit(close, 24, 26, 26, this::method_25419);
+
+        // peta: satu kotak tinggi
+        float keep = alpha;
+        int off = enter(), mx0 = x + off, cy = 188, r = Math.min(52, wide / 2 - 18), cx = mx0 + wide - r - 10;
+        int points = mod.waypoints.all().size();
+        block(mx0, 67, wide, 222, 10, 0xFF2F9E5A);
+        disc(cx, cy, r, 0xFF0F1B13);
+        disc(cx, cy, r - 4, 0xFF4F8C36);
+        disc(cx + 6, cy - 8, r - 20, 0xFF77AC48);
+        disc(cx + 15, cy - 18, r / 3 + 3, 0xFFD9D08E);
+        disc(cx + 15, cy - 18, r / 3, 0xFF3F76E4);
+        for (int i = 0; i < 9; i++) ctx.method_25294(cx - i / 2 - 1, cy - 5 + i, cx + i / 2 + 1, cy - 4 + i, a(WHITE));
+        boardToggle("minimap", x, mx0 + wide - 38, 74);
+        int open = font.method_1727("Open (J)") + 18;
+        Ui.smooth(ctx, mx0 + 11, 250, open, 23, 6, a(over(x + 11, 250, open, 23) ? 0xFF23402D : 0xFF0F1B13));
+        text("Open (J)", mx0 + 20, 258, 1, WHITE);
+        hit(x + 11, 250, open, 23, () -> class_310.method_1551().method_1507(new MapScreen(mod)));
+        tile(mx0, x, 67, wide, 222, "Map", (mod.on("minimap") ? "Minimap on" : "Minimap off") + " - " + points + " waypoint"
+                + (points == 1 ? "" : "s"), MAP);
+        alpha = keep;
+
+        off = enter();
+        int t = x2 + off;
+        block(t, 67, col, 107, 10, 0xFFE0564A);
+        for (int i = 0; i < 9; i++) square(t + col - 60 + i % 3 * 14, 121 + i / 3 * 14, 11, 11, 3, 0xF2FFFFFF);
+        boardToggle("mine.on", x2, t + col - 38, 74);
+        tile(t, x2, 67, col, 107, "LiteMiner", LiteMiner.SHAPES[LiteMiner.shape()] + " - " + LiteMiner.size() + " blocks", MINE);
+        alpha = keep;
+
+        off = enter();
+        t = x3 + off;
+        int shown = 0;
+        for (String k : GuiSwitch.KEYS) if (mod.on(k)) shown++;
+        block(t, 67, last, 107, 10, 0xFF4A6CF0);
+        square(t + last - 62, 115, 46, 35, 5, WHITE);
+        square(t + last - 59, 118, 40, 29, 3, 0xFF4A6CF0);
+        square(t + last - 53, 124, 15, 3, 1, WHITE);
+        square(t + last - 53, 134, 10, 3, 1, WHITE);
+        square(t + last - 48, 153, 18, 3, 1, WHITE);
+        boardToggle("hud", x3, t + last - 38, 74);
+        tile(t, x3, 67, last, 107, "HUD", shown + " of " + GuiSwitch.KEYS.length + " shown", HUD);
+        alpha = keep;
+
+        off = enter();
+        t = x2 + off;
+        block(t, 182, col, 107, 10, 0xFF8B52D9);
+        int[] dots = { 0xFF7FA8FF, 0xFF6EE7B7, 0xFFFF8FC7, 0xFFFFC46B };
+        for (int i = 0; i < 4; i++) square(t + 11 + i * 19, 258, 15, 15, 4, dots[i]);
+        for (int i = 0; i < 26; i++) square(t + col - 58 + i, 260 - i, 10, 3, 1, i < 5 ? 0xFFFFC46B : WHITE);
+        tile(t, x2, 182, col, 107, "Style", "Theme: " + Theme.PRESETS[Theme.preset()], THEMES);
+        alpha = keep;
+
+        off = enter();
+        t = x3 + off;
+        block(t, 182, last, 107, 10, 0xFFF29B2E);
+        int px = t + last - 44;
+        disc(px - 13, 246, 6, WHITE);
+        disc(px, 239, 6, WHITE);
+        disc(px + 13, 246, 6, WHITE);
+        square(px - 12, 254, 25, 19, 9, WHITE);
+        tile(t, x3, 182, last, 107, "Pet & Outfit", outfit(), EXTRAS);
+        alpha = keep;
+
+        String[] names = { "Profiles", "Layout", "Sound", "Effects", "All settings" };
+        Runnable[] runs = { () -> select(PROFILES), this::editor, () -> select(SOUND), () -> select(EFFECTS), () -> {
+            view = ALL;
+            pageAt = System.nanoTime();
+        } };
+        int bw = (w - 8 * (names.length - 1)) / names.length;
+        for (int i = 0; i < names.length; i++) {
+            off = enter();
+            int bx = x + i * (bw + 8);
+            block(bx, 299 + off / 3, bw, 36, 8, over(bx, 299, bw, 36) ? 0xFF262C3D : 0xFF171B27);
+            String s = fit(names[i], bw - 8);
+            text(s, bx + (bw - font.method_1727(s)) / 2f, 312 + off / 3, 1, WHITE);
+            hit(bx, 299, bw, 36, runs[i]);
+            alpha = keep;
+        }
+    }
+
+    private String outfit() {
+        int pet = Math.floorMod(mod.number("pet", 1), Pet.KINDS.length);
+        int hat = Math.floorMod(mod.number("hat", 1), Cosmetics.HATS.length);
+        int wings = Math.floorMod(mod.number("wings", 1), Cosmetics.WINGS.length);
+        String s = (pet == 0 ? "" : ", " + Pet.KINDS[pet]) + (hat == 0 ? "" : ", " + Cosmetics.HATS[hat])
+                + (wings == 0 ? "" : ", " + Cosmetics.WINGS[wings] + " wings");
+        return s.isEmpty() ? "Nothing on" : s.substring(2);
+    }
+
+    /** Warna tanpa transparansi menu, lalu diberi transparansi animasi. */
+    private void square(int x, int y, int w, int h, int r, int color) {
+        Ui.smooth(ctx, x, y, w, h, r, a(color));
+    }
+
+    private void disc(int x, int y, int r, int color) {
+        // digambar per baris di skala setengah supaya benar-benar bulat
+        int d = r * 2, tone = a(color);
+        Compat.push(ctx);
+        Compat.translate(ctx, x, y);
+        Compat.scale(ctx, 0.5f, 0.5f);
+        for (int row = -d; row < d; row++) {
+            int half = (int) Math.round(Math.sqrt(d * d - (row + 0.5) * (row + 0.5)));
+            ctx.method_25294(-half, row, half, row + 1, tone);
+        }
+        Compat.pop(ctx);
+    }
+
+    /** Kotak dengan bibir gelap di bawah, seperti balok. */
+    private void block(int x, int y, int w, int h, int r, int color) {
+        square(x, y, w, h, r, Ui.mix(color, 0xFF000000, 0.35f) | 0xFF000000);
+        square(x, y, w, h - 5, r, color);
+    }
+
+    /** Judul kotak; seluruh kotak membuka halamannya (didaftarkan setelah sakelar). */
+    private void tile(int drawX, int x, int y, int w, int h, String title, String sub, int target) {
+        text(title, drawX + 11, y + 13, w < 140 ? 1.2f : 1.6f, WHITE);
+        text(fit(sub, w - 22), drawX + 11, y + 31, 1, 0xDDFFFFFF);
+        if (over(x, y, w, h)) square(drawX + 10, y + 42, 20, 2, 1, WHITE);
+        hit(x, y, w, h, () -> select(target));
+    }
+
+    private void boardToggle(String key, int slot, int x, int y) {
+        int id = item;
+        item++;
+        boolean on = mod.on(key);
+        knob[id] = knob[id] < 0 ? (on ? 1 : 0) : Ui.approach(knob[id], on ? 1 : 0, dt, 16 * mod.speed());
+        square(x, y, 31, 17, 6, 0x66000000);
+        square(x + 2 + Math.round(knob[id] * 14), y + 2, 13, 13, 4, on ? WHITE : 0xFFC9CEDA);
+        hit(x - 4, y - 4, 39, 25, () -> {
+            mod.flip(key);
+            mod.save();
+        });
+    }
+
+    private void back(int x, int y) {
+        Ui.smooth(ctx, x, y, 22, 22, 6, a(over(x, y, 22, 22) ? HOVER : CARD));
+        for (int i = 0; i < 5; i++) {
+            ctx.method_25294(x + 7 + i, y + 11 - i, x + 9 + i, y + 12 - i, a(WHITE));
+            ctx.method_25294(x + 7 + i, y + 11 + i, x + 9 + i, y + 12 + i, a(WHITE));
+        }
+        hit(x - 3, y - 3, 28, 28, () -> {
+            view = HOME;
+            query = input = typing = null;
+            pageAt = System.nanoTime();
+        });
+    }
+
+    private void allPages(int x, int w) {
+        item = 0;
+        rh = 30;
+        text("All settings", x + 44, WIN_Y + 14, 1.6f, WHITE);
+        searchBox(x + w - 218, WIN_Y + 8, 154);
+        int cw = w - 24, each = (cw - 18) / 4, n = 0;
+        for (int g = 0; g < MEMBERS.length; g++) {
+            for (int p : MEMBERS[g]) {
+                button(PAGES[p], x + 12 + n % 4 * (each + 6), WIN_Y + 50 + n / 4 * 36, each, 0xFF8FA0B8, () -> select(p));
+                n++;
+            }
+        }
+        cycle("Menu style", STYLES[style()], x + 12, WIN_Y + 50 + (n + 3) / 4 * 36 + 6, cw,
+                () -> mod.set("menu.look", (style() + 1) % STYLES.length));
+    }
+
     private boolean pinned(int n) {
         return favorites().contains(n);
     }
@@ -352,6 +560,7 @@ public class Menu extends BaseScreen {
     }
 
     private void select(int n) {
+        view = PAGE;
         if (n == page && query == null) return;
         query = null;
         input = null;
@@ -472,8 +681,8 @@ public class Menu extends BaseScreen {
             float head = Ui.easeOut(since(pageAt) / 0.3f);
             float keep = alpha;
             alpha = keep * head;
-            text(query != null ? "Search" : PAGES[page], x + 14, WIN_Y + 12 - (1 - head) * 6, 1.6f, WHITE);
-            text(fit(query != null ? "Find any setting" : SUBS[page], w - 24), x + 14, WIN_Y + 32, 1, GREY);
+            text(query != null ? "Search" : PAGES[page], x + 14 + inset, WIN_Y + 12 - (1 - head) * 6, 1.6f, WHITE);
+            text(fit(query != null ? "Find any setting" : SUBS[page], w - 24 - inset), x + 14 + inset, WIN_Y + 32, 1, GREY);
             alpha = keep;
             searchBox(x + w - 218, WIN_Y + 8, 154);
         }
@@ -1290,7 +1499,7 @@ public class Menu extends BaseScreen {
         button("Cinematic mode (K)", cx, top + 5 * step + 4, two, 0xFF8FA0B8, this::cinema);
         button("Restore default layout", cx, top + 4 * step + 4, two, 0xFF8FA0B8, this::restoreLayout);
         cycle("Menu style", STYLES[style()], right, top + 5 * step + 4, two,
-                () -> mod.set("menu.style", (style() + 1) % STYLES.length));
+                () -> mod.set("menu.look", (style() + 1) % STYLES.length));
         List<Integer> pins = favorites();
         int row = top + 6 * step + 4, quarter = (cw - 18) / 4;
         if (pins.isEmpty()) text("Tap the star on any page to pin it here.", cx + 4, row + 6, 1, GREY);
@@ -1516,6 +1725,11 @@ public class Menu extends BaseScreen {
             if (key == 259 && !typing.isEmpty()) typing = typing.substring(0, typing.length() - 1); // backspace
             else if (key == 257 || key == 335) finishRename(); // enter
             else if (key == 256) typing = null; // escape
+            return true;
+        }
+        if (key == 256 && style() == BOARD && view != HOME) {
+            view = HOME;
+            pageAt = System.nanoTime();
             return true;
         }
         if (key == 256) {

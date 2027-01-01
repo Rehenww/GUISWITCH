@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.12.0
+
+- New default menu style "Block board": big colored tiles for Map, LiteMiner, HUD, Style and Pet & Outfit.
+- The older menu styles are still available in All settings > Menu style.
+
 ## 1.11.0
 
 - Minimap redrawn: biome colors, terrain relief, water depth, smooth ring, compass letters, waypoint pins, biome name.
