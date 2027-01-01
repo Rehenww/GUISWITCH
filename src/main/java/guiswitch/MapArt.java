@@ -19,8 +19,9 @@ final class MapArt {
         // cahaya dari barat laut: lereng menghadap cahaya terang, sebaliknya jatuh bayangan
         double slope = Math.max(-0.42, Math.min(0.34, (height - north) * 0.125 + (height - west) * 0.085));
         double high = Math.max(-0.16, Math.min(0.2, (height - 64) * 0.003));
-        int hash = (x * 73428767 ^ z * 91227153) >>> 13 & 15;
-        return Mesh.shade(vivid(rgb, 1.22), 1 + slope + high + (hash / 15.0 - 0.5) * grain);
+        int mixed = x * 374761393 + z * 668265263;
+        int hash = (mixed ^ mixed >>> 13) * 1274126177 >>> 28; // acak merata, tidak membentuk garis
+        return Mesh.shade(vivid(rgb, 1.22), 1 + slope + high + (hash / 15.0 - 0.5) * grain * 0.7);
     }
 
     /** Warna lebih hidup: tiap kanal dijauhkan dari abu-abunya. */

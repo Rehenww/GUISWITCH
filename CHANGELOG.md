@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1
+
+- Fixed striped patches on the map around the player.
+- Fixed bright lines where the loaded area ends.
+
 ## 1.13.0
 
 - Map colors: stronger terrain relief, richer colors, clearer shallow and deep water, less speckle when zoomed out.

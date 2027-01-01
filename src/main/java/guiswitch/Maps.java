@@ -112,7 +112,9 @@ final class Maps {
                     wet = !state.method_26227().method_15769();
                 }
                 if (color != 0) {
-                    int h = top, n = north[x] == Integer.MIN_VALUE ? top : north[x], w = west == Integer.MIN_VALUE ? top : west;
+                    // chunk tetangga yang belum dikirim terbaca sebagai dasar dunia; jangan dianggap tebing
+                    int h = top, n = north[x] == Integer.MIN_VALUE || top - north[x] > 48 ? top : north[x],
+                            w = west == Integer.MIN_VALUE || top - west > 48 ? top : west;
                     double grain = 0.07;
                     if (wet && color == 0x4040FF) {
                         int tint = class_1163.method_4961(world, at), depth = 0, under = 0x8C7E62;
