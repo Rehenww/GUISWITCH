@@ -19,15 +19,7 @@ final class Helpers {
             dark = List.of();
             return;
         }
-        // lari otomatis: tombol lari ditahan selama maju, dilepas sekali saat berhenti
-        boolean run = mod.on("sprint.auto") && mc.field_1755 == null && mc.field_1690.field_1894.method_1434();
-        if (run) {
-            mc.field_1690.field_1867.method_23481(true);
-            held = true;
-        } else if (held) {
-            mc.field_1690.field_1867.method_23481(false);
-            held = false;
-        }
+        sprint(mod, mc);
         if (!mod.on("spawns") || broken) {
             dark = List.of();
             return;
@@ -41,27 +33,55 @@ final class Helpers {
         }
     }
 
-    /** Lantai padat dengan dua ruang kosong di atasnya dan cahaya blok 0. */
+    /**
+     * Lari otomatis. Opsi game "Sprint: Toggle" membalik keadaan tiap kali ditekan, jadi tombol hanya
+     * ditekan kalau belum aktif, dan saat berhenti ditekan sekali lagi kalau dilepas saja tidak cukup.
+     */
+    private static void sprint(GuiSwitch mod, class_310 mc) {
+        class_304 key = mc.field_1690.field_1867;
+        boolean run = mod.on("sprint.auto") && mc.field_1755 == null && mc.field_1690.field_1894.method_1434();
+        if (run) {
+            if (!key.method_1434()) {
+                key.method_23481(true);
+                held = true;
+            }
+        } else if (held && mc.field_1755 == null) {
+            key.method_23481(false);
+            if (key.method_1434()) key.method_23481(true);
+            held = false;
+        }
+    }
+
+    /** Lantai padat dengan dua ruang kosong di atasnya, cahaya blok 0, dan cukup gelap dari langit. */
     private static List<int[]> scan(class_310 mc, class_746 p) {
         class_638 world = mc.field_1687;
         class_2338 feet = p.method_24515();
         class_2338.class_2339 at = new class_2338.class_2339();
         List<int[]> out = new ArrayList<>();
+        long time = Math.floorMod(world.method_8532(), 24000L);
+        boolean night = time >= 13188 && time < 22812;
         for (int dx = -REACH; dx <= REACH; dx++) {
             for (int dz = -REACH; dz <= REACH; dz++) {
                 for (int dy = -4; dy <= 3; dy++) {
                     int x = feet.method_10263() + dx, y = feet.method_10264() + dy, z = feet.method_10260() + dz;
                     at.method_10103(x, y, z);
                     if (!world.method_8320(at).method_26215() || world.method_8314(class_1944.field_9282, at) != 0) continue;
+                    // siang hari di bawah langit terbuka mob tidak muncul
+                    if (!night && world.method_8314(class_1944.field_9284, at) > 7) continue;
                     at.method_10103(x, y - 1, z);
                     class_2680 floor = world.method_8320(at);
-                    if (floor.method_26215() || !floor.method_26227().method_15769() || floor.method_26220(world, at).method_1110()) continue;
+                    if (floor.method_26215() || !floor.method_26227().method_15769() || !floor.method_26206(world, at, class_2350.field_11036)) continue;
                     at.method_10103(x, y + 1, z);
                     if (!world.method_8320(at).method_26215()) continue;
                     out.add(new int[] { x, y, z });
-                    if (out.size() >= MOST) return out;
                 }
             }
+        }
+        // kalau terlalu banyak, simpan yang terdekat supaya tidak cuma satu sisi
+        if (out.size() > MOST) {
+            out.sort(java.util.Comparator.comparingInt(b -> (b[0] - feet.method_10263()) * (b[0] - feet.method_10263())
+                    + (b[2] - feet.method_10260()) * (b[2] - feet.method_10260())));
+            return new ArrayList<>(out.subList(0, MOST));
         }
         return out;
     }

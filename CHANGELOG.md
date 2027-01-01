@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.14.1
+
+- Fixed auto sprint with the game option "Sprint: Toggle".
+- Spawn marks no longer show under open sky during the day, or on slabs.
+- Spawn marks now surround you evenly in large dark areas.
+
 ## 1.14.0
 
 - Auto sprint (Extras).

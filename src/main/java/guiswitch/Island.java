@@ -105,6 +105,7 @@ final class Island {
             notes.clear();
             effects = null;
             xpLevel = -1;
+            toldSleep = wasFull = false;
             checkDimension(mc);
             Arrays.fill(worn, null);
             shown = 0;
