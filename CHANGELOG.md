@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.1
+
+- Fixed: the Health/Hunger/XP bar trail disappeared when the game stuttered.
+
 ## 1.17.0
 
 - New: cave map for the minimap and world map. It turns on by itself underground (Auto), or set Off / Always. Saved in layers 16 blocks high, separate from the surface map.

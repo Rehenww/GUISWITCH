@@ -142,9 +142,11 @@ final class Vfx {
         if (!on("vfx.trail") || !on(element + ".fx")) return;
         long now = System.currentTimeMillis();
         value = Ui.clamp(value);
-        float dt = Math.min(0.1f, (now - seen[id]) / 1000f);
+        long gap = now - seen[id];
+        float dt = Math.min(0.1f, gap / 1000f);
         seen[id] = now;
-        if (ghost[id] < 0 || dt >= 0.1f && now - changed[id] > 2000) ghost[id] = real[id] = value;
+        // hanya diulang kalau elemen lama tidak digambar; frame yang tersendat tidak menghapus jejak
+        if (ghost[id] < 0 || gap > 2000) ghost[id] = real[id] = value;
         if (Math.abs(value - real[id]) > 0.001f) {
             lost[id] = value < real[id];
             if (!lost[id]) ghost[id] = real[id];
