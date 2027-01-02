@@ -8,6 +8,9 @@ public class MapScreen extends BaseScreen {
     private static final double[] LEVELS = { 0.125, 0.25, 0.5, 1, 2, 4, 8 };
     private static final int PANEL = 0xF012141C, EDGE = 0x30FFFFFF, DIM = 0xFF9AA5BA;
     private static final Maps.Surface surface = new Maps.Surface("map_world");
+    private static final Maps.Surface sharp = new Maps.Surface("map_world_hd");
+    static { sharp.rest = 2000; }
+    private boolean wasFine;
     private static int level = 3;
 
     private static final class Spot {
@@ -87,7 +90,7 @@ public class MapScreen extends BaseScreen {
         Ui.batch(ctx, () -> {
             ctx.method_25294(0, 0, sw, sh, Maps.EMPTY);
             Atlas atlas = viewing == null ? Maps.atlas() : other;
-            if (atlas != null) surface.show(ctx, mc, 0, 0, sw, sh, atlas, viewX, viewZ, scale, 0, 0, null);
+            if (atlas != null) terrain(mc, atlas, sw, sh);
             if (grid && scale >= 1) chunkGrid(sw, sh);
             if (viewing == null) trail(p, shown);
             for (Waypoints.Point w : mod.waypoints.all()) {
@@ -99,7 +102,8 @@ public class MapScreen extends BaseScreen {
             }
             if (viewing == null && mod.on("map.entities") && scale >= 0.5) {
                 int hx = screenX(p.method_23317()), hy = screenY(p.method_23321());
-                Maps.entities(ctx, mc, p, hx, hy, scale, 0, Math.max(sw, sh), false);
+                Maps.entities(ctx, mc, p, hx, hy, scale, 0, Math.max(sw, sh), false,
+                        scale >= 2 ? 16 : scale >= 1 ? 13 : 10, scale >= 1 && mod.on("map.names"));
             }
             if (viewing == null) you(p, sw, sh, ms);
             if (picked != null) {
@@ -191,9 +195,27 @@ public class MapScreen extends BaseScreen {
         }
     }
 
+    /**
+     * Diam dan zoom jauh: gambar dua kali lebih rapat supaya detailnya keluar. Selagi digeser, memuat,
+     * atau zoom dekat (satu blok sudah besar) dipakai ukuran biasa supaya tetap ringan di HP.
+     */
+    private void terrain(class_310 mc, Atlas atlas, int sw, int sh) {
+        boolean fine = scale >= 0.5 && scale <= 1 && !(pressed && moved > 3) && !atlas.pending;
+        if (!fine) {
+            surface.show(ctx, mc, 0, 0, sw, sh, atlas, viewX, viewZ, scale, 0, 0, null);
+        } else {
+            if (!wasFine) sharp.stale();
+            Compat.push(ctx);
+            Compat.scale(ctx, 0.5f, 0.5f);
+            sharp.show(ctx, mc, 0, 0, sw * 2, sh * 2, atlas, viewX, viewZ, scale * 2, 0, 0, null);
+            Compat.pop(ctx);
+        }
+        wasFine = fine;
+    }
+
     private void optionsCard(int sw, int sh, class_310 mc, class_746 p, String here, String shown) {
-        int w = 128, x = sw - 40 - w, y = Math.max(46, sh / 2 - 52);
-        card(x, y, w, 92);
+        int w = 128, x = sw - 40 - w, y = Math.max(30, sh / 2 - 74);
+        card(x, y, w, 136);
         button(x + 4, y + 4, w - 8, 18, viewing != null, "Map: " + Island.pretty(shown), () -> {
             List<String> all = new ArrayList<>(Arrays.asList("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"));
             if (!all.contains(here)) all.add(here);
@@ -203,7 +225,18 @@ public class MapScreen extends BaseScreen {
         int cave = Math.floorMod(mod.number("map.cave", 0), Maps.CAVE_NAMES.length);
         button(x + 4, y + 48, w - 8, 18, cave == 2, "Cave map: " + Maps.CAVE_NAMES[cave],
                 () -> mod.set("map.cave", (cave + 1) % Maps.CAVE_NAMES.length));
-        button(x + 4, y + 70, w - 8, 18, false, "Hide buttons", () -> {
+        boolean heads = mod.on("map.heads"), names = mod.on("map.names");
+        button(x + 4, y + 70, w - 8, 18, heads, heads ? "Mob heads: On" : "Mob heads: Off",
+                () -> {
+                    mod.flip("map.heads");
+                    mod.save();
+                });
+        button(x + 4, y + 92, w - 8, 18, names, names ? "Mob names: On" : "Mob names: Off",
+                () -> {
+                    mod.flip("map.names");
+                    mod.save();
+                });
+        button(x + 4, y + 114, w - 8, 18, false, "Hide buttons", () -> {
             bare = true;
             options = false;
             list = false;
@@ -446,6 +479,7 @@ public class MapScreen extends BaseScreen {
     @Override
     public void method_25432() {
         surface.close(class_310.method_1551());
+        sharp.close(class_310.method_1551());
         Maps.save();
     }
 

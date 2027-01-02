@@ -7,6 +7,16 @@ import net.minecraft.*;
 public final class Compat {
     private Compat() {}
 
+    /** 1.21.5 ke atas: sapi, babi, ayam punya tekstur dengan tata letak baru. */
+    static final boolean NEW_MOB_LAYOUT = true;
+
+    static class_2960 skin(class_742 p) { return p.method_52814().comp_1626().comp_3627(); }
+
+    /** Potongan w x h piksel tekstur mulai (u, v), digambar apa adanya di (x, y). */
+    static void part(class_332 ctx, class_2960 id, int x, int y, int u, int v, int w, int h, int texW, int texH) {
+        ctx.method_25302(net.minecraft.class_10799.field_56883, id, x, y, (float) u, (float) v, w, h, w, h, texW, texH);
+    }
+
     /** Warna awan terakhir dari game, dicatat CloudMixin. */
     public static int clouds = 0xFFFFFFFF;
 

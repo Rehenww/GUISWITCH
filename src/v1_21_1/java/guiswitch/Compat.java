@@ -8,6 +8,17 @@ import net.minecraft.*;
 final class Compat {
     private Compat() {}
 
+    /** 1.21.5 ke atas: sapi, babi, ayam punya tekstur dengan tata letak baru. */
+    static final boolean NEW_MOB_LAYOUT = false;
+
+    static class_2960 skin(class_742 p) { return p.method_52814().comp_1626(); }
+
+    /** Potongan w x h piksel tekstur mulai (u, v), digambar apa adanya di (x, y). */
+    static void part(class_332 ctx, class_2960 id, int x, int y, int u, int v, int w, int h, int texW, int texH) {
+        ctx.method_51452(); // bingkai yang tertunda digambar dulu supaya tidak menutupi wajah
+        ctx.method_25293(id, x, y, w, h, (float) u, (float) v, w, h, texW, texH);
+    }
+
     /** Partikel bawaan menurut namanya; null kalau tidak ada. */
     static class_2394 particle(String id) {
         Object found = net.minecraft.class_7923.field_41180.method_10223(class_2960.method_60656(id));

@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.18.0", "Minimap and world map" };
+            "GuiSwitch 1.19.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -976,7 +976,7 @@ public class Menu extends BaseScreen {
             { "Auto sprint", EXTRAS, "sprint.auto", "lari run" }, { "Mob spawn marks", EXTRAS, "spawns", "light overlay cahaya gelap" },
             { "Bedtime and inventory full alerts", ISLAND, null, "tidur sleep penuh" },
             { "Minimap", MAP, "minimap", "peta map radar" }, { "World map", MAP, null, "peta besar" },
-            { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" }, { "Cave map", MAP, null, "goa underground" },
+            { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" }, { "Map mob heads and names", MAP, null, "kepala wajah nama mob" }, { "Cave map", MAP, null, "goa underground" },
             { "LiteMiner outline color", MINE, null, "warna rainbow" },
             { "Keys and about", ABOUT, null, "credit version" } };
         for (Object[] f : fixed) out.add(f);

@@ -1,5 +1,7 @@
 package guiswitch;
 
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
@@ -259,7 +261,7 @@ final class Maps {
             Compat.pop(ctx);
         }
         float limit = size / 2f - 5;
-        if (mod.on("map.entities")) entities(ctx, mc, p, cx, cy, scale, angle, limit, round);
+        if (mod.on("map.entities")) entities(ctx, mc, p, cx, cy, scale, angle, limit, round, 8, false);
         waypoints(ctx, mc, mod, p, cx, cy, scale, angle, limit, limit, round);
         arrow(ctx, cx, cy, turn ? 180 : p.method_36454());
         String[] letters = { "N", "E", "S", "W" };
@@ -282,8 +284,15 @@ final class Maps {
         return new int[] { size, size + 8 + h };
     }
 
+    /**
+     * Mob dan pemain di peta: kepala asli dari game, titik warna untuk yang tidak punya gambar.
+     * {@code head} = ukuran kepala, {@code names} = tulis nama di bawahnya.
+     */
     static void entities(class_332 ctx, class_310 mc, class_746 p, int cx, int cy, double scale, double angle,
-            float limit, boolean round) {
+            float limit, boolean round, int head, boolean names) {
+        GuiSwitch mod = GuiSwitch.instance;
+        boolean faces = mod.on("map.heads");
+        List<int[]> taken = new ArrayList<>();
         int shown = 0;
         for (class_1297 e : mc.field_1687.method_18112()) {
             if ((Object) e == p || !e.method_5805() || Math.abs(e.method_23318() - p.method_23318()) > 24) continue;
@@ -291,12 +300,28 @@ final class Maps {
             if (e instanceof class_1569) color = 0xFFFF4D4D;
             else if (e instanceof class_1657) color = 0xFFFFFFFF;
             else if (e instanceof class_1429) color = 0xFF6EE787;
+            else if (e instanceof class_1308) color = 0xFF6CC8FF;
             else continue;
             double[] at = Atlas.project(e.method_23317() - p.method_23317(), e.method_23321() - p.method_23321(), scale, angle);
             if (round ? Math.hypot(at[0], at[1]) > limit : Math.max(Math.abs(at[0]), Math.abs(at[1])) > limit) continue;
-            dot(ctx, cx + (int) Math.round(at[0]), cy + (int) Math.round(at[1]), color);
-            if (++shown >= 40) break;
+            int x = cx + (int) Math.round(at[0]), y = cy + (int) Math.round(at[1]);
+            if (faces && MobFaces.has(e)) MobFaces.draw(ctx, e, x, y, head, color);
+            else dot(ctx, x, y, color);
+            if (names) label(ctx, mc, e.method_5477().getString(), x, y + head / 2 + 3, color, taken);
+            if (++shown >= 60) break;
         }
+    }
+
+    /** Nama kecil di bawah ikon; dilewati kalau menimpa nama lain. */
+    private static void label(class_332 ctx, class_310 mc, String name, int cx, int y, int color, List<int[]> taken) {
+        int w = (int) Math.ceil(mc.field_1772.method_1727(name) * 0.75f) + 6;
+        int[] box = { cx - w / 2, y, cx - w / 2 + w, y + 9 };
+        for (int[] other : taken) {
+            if (box[0] < other[2] && box[2] > other[0] && box[1] < other[3] && box[3] > other[1]) return;
+        }
+        taken.add(box);
+        Ui.smooth(ctx, box[0], box[1], w, 9, 4, 0xC012141C);
+        Ui.text(ctx, mc.field_1772, name, box[0] + 3, box[1] + 1.5f, 0.75f, color);
     }
 
     /** Titik bulat halus bergaris tepi gelap. */
@@ -379,6 +404,8 @@ final class Maps {
         private int[] pixels;
         private int width, height;
         private long key, at;
+        /** Jeda segarkan saat diam; tekstur besar disegarkan lebih jarang. */
+        long rest = 500;
 
         Surface(String name) {
             this.name = name;
@@ -400,7 +427,7 @@ final class Maps {
                     Math.round(angle * 40), look, System.identityHashCode(source) });
             long ms = System.currentTimeMillis();
             // bergerak: paling cepat tiap 50 ms; diam: segarkan tiap setengah detik
-            if (fresh || (view != key || source.pending) && ms - at >= 50 || ms - at >= 500) {
+            if (fresh || (view != key || source.pending) && ms - at >= 50 || ms - at >= rest) {
                 key = view;
                 at = ms;
                 source.render(pixels, w, h, cx, cz, scale, angle, false, EMPTY);
@@ -408,6 +435,12 @@ final class Maps {
                 Compat.upload(texture, pixels, w, h);
             }
             Compat.image(ctx, id, x, y, w, h);
+        }
+
+        /** Gambar ulang di pemanggilan berikutnya. */
+        void stale() {
+            key = 0;
+            at = 0;
         }
 
         void close(class_310 mc) {

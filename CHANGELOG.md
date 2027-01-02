@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.19.0
+- Added: mobs and players on the maps now show their head, cut from the game's own textures (resource packs included).
+- Added: mob names under the heads on the world map (zoom 1x and closer).
+- Added: "Mob heads" and "Mob names" switches in the world map options.
+- Added: villagers, golems and other passive creatures now appear on the maps.
+- Changed: the world map renders at twice the resolution when still, at 0.5x and 1x zoom.
+- Mobs without a head picture (including modded mobs) still show as a colored dot.
+
 ## 1.18.0
 
 - New: explosion effects for TNT, creepers, End crystals, beds and other explosions: shockwave, rising fireball, sparks and smoke, screen flash and HUD shake. Styles Fire, Soul, Magic, Confetti or Off, under Effects, Visual FX.
