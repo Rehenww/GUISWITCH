@@ -21,6 +21,15 @@ final class Atlas {
     private long lastKey;
     private Region last;
 
+    /** Ringkasan 64x64 per petak (satu titik = 4x4 blok) untuk zoom jauh, supaya disk tidak dibaca berulang. */
+    private static final int SMALL = 64, KEEP_SMALL = 600, LOADS = 8;
+    private final LinkedHashMap<Long, int[]> overviews = new LinkedHashMap<>(16, 0.75f, true);
+    private long smallKey;
+    private int[] small;
+    private int loads;
+    /** true kalau gambar terakhir masih menunggu petak dimuat. */
+    boolean pending;
+
     Atlas(Path folder) {
         this.folder = folder;
     }
@@ -77,6 +86,61 @@ final class Atlas {
                 r.dirty = true;
             }
         }
+        int[] o = overviews.get((long) (chunkX >> 4) << 32 | (chunkZ >> 4) & 0xFFFFFFFFL);
+        if (o != null) {
+            int ox = (chunkX & 15) * 4, oz = (chunkZ & 15) * 4;
+            for (int z = oz; z < oz + 4; z++) for (int x = ox; x < ox + 4; x++) o[z * SMALL + x] = average(r, x, z);
+        }
+    }
+
+    private static int average(Region r, int sx, int sz) {
+        int red = 0, green = 0, blue = 0, n = 0;
+        for (int z = sz * 4; z < sz * 4 + 4; z++) {
+            for (int x = sx * 4; x < sx * 4 + 4; x++) {
+                int c = r.colors[z * SIDE + x];
+                if (c == 0) continue;
+                red += c >> 16 & 255;
+                green += c >> 8 & 255;
+                blue += c & 255;
+                n++;
+            }
+        }
+        return n == 0 ? 0 : 0xFF000000 | red / n << 16 | green / n << 8 | blue / n;
+    }
+
+    /** Warna ringkas; memuat paling banyak LOADS petak baru per gambar. */
+    private int coarse(int x, int z) {
+        long key = (long) (x >> 8) << 32 | (z >> 8) & 0xFFFFFFFFL;
+        if (small == null || smallKey != key) {
+            int[] o = overviews.get(key);
+            if (o == null) {
+                Region r = loaded.get(key);
+                if (r == null) {
+                    if (missing.contains(key)) return 0;
+                    if (loads >= LOADS) {
+                        pending = true;
+                        return 0;
+                    }
+                    loads++;
+                    r = read(key);
+                    if (r == null) {
+                        missing.add(key);
+                        return 0;
+                    }
+                }
+                o = new int[SMALL * SMALL];
+                for (int sz = 0; sz < SMALL; sz++) for (int sx = 0; sx < SMALL; sx++) o[sz * SMALL + sx] = average(r, sx, sz);
+                overviews.put(key, o);
+                if (overviews.size() > KEEP_SMALL) {
+                    Iterator<Long> oldest = overviews.keySet().iterator();
+                    oldest.next();
+                    oldest.remove();
+                }
+            }
+            small = o;
+            smallKey = key;
+        }
+        return small[((z & 255) >> 2) * SMALL + ((x & 255) >> 2)];
     }
 
     /**
@@ -86,6 +150,10 @@ final class Atlas {
     void render(int[] out, int w, int h, double cx, double cz, double scale, double angle, boolean round, int empty) {
         double cos = Math.cos(angle) / scale, sin = Math.sin(angle) / scale;
         double radius = Math.min(w, h) / 2.0;
+        boolean far = scale <= 0.25;
+        pending = false;
+        loads = 0;
+        small = null;
         for (int py = 0; py < h; py++) {
             double dy = py + 0.5 - h / 2.0;
             for (int px = 0; px < w; px++) {
@@ -95,8 +163,8 @@ final class Atlas {
                     continue;
                 }
                 int bx = (int) Math.floor(cx + dx * cos - dy * sin), bz = (int) Math.floor(cz + dx * sin + dy * cos);
-                int color = get(bx, bz);
-                if (scale < 1 && color != 0) {
+                int color = far ? coarse(bx, bz) : get(bx, bz);
+                if (!far && scale < 1 && color != 0) {
                     // dilihat dari jauh: rata-rata dua titik supaya tidak berbintik
                     int other = get((int) Math.floor(cx + (dx + 0.5) * cos - (dy + 0.5) * sin),
                             (int) Math.floor(cz + (dx + 0.5) * sin + (dy + 0.5) * cos));
@@ -130,6 +198,12 @@ final class Atlas {
             return r;
         } catch (IOException e) {
             System.err.println("[GuiSwitch] Could not read map region " + f + ": " + e);
+            // disingkirkan, bukan ditimpa, supaya masih bisa diselamatkan
+            try {
+                Files.move(f, f.resolveSibling(f.getFileName() + ".bad"), StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException ignored) {
+                // biarkan di tempatnya
+            }
             return null;
         }
     }
@@ -137,8 +211,15 @@ final class Atlas {
     private void write(long key, Region r) {
         try {
             Files.createDirectories(folder);
-            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(file(key)))))) {
+            // tulis ke file sementara dulu: game yang mati mendadak tidak merusak peta
+            Path temp = folder.resolve("r.tmp");
+            try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(Files.newOutputStream(temp))))) {
                 for (int c : r.colors) out.writeInt(c);
+            }
+            try {
+                Files.move(temp, file(key), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temp, file(key), StandardCopyOption.REPLACE_EXISTING);
             }
             r.dirty = false;
         } catch (IOException e) {

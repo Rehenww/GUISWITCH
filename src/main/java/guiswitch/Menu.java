@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.15.0", "Minimap and world map" };
+            "GuiSwitch 1.16.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;

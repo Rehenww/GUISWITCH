@@ -46,6 +46,12 @@ final class Maps {
         return atlas;
     }
 
+    /** Folder peta satu dimensi di dunia ini. */
+    static java.nio.file.Path folder(GuiSwitch mod, class_310 mc, String dim) {
+        return FabricLoader.getInstance().getConfigDir().resolve("guiswitch-map")
+                .resolve(mod.waypoints.world(mc) + "/" + dim.replaceAll("[^\\p{L}\\p{N}]", "_"));
+    }
+
     static void save() {
         if (atlas != null) atlas.save();
     }
@@ -327,7 +333,7 @@ final class Maps {
                     Math.round(angle * 40), look, System.identityHashCode(source) });
             long ms = System.currentTimeMillis();
             // bergerak: paling cepat tiap 50 ms; diam: segarkan tiap setengah detik
-            if (fresh || view != key && ms - at >= 50 || ms - at >= 500) {
+            if (fresh || (view != key || source.pending) && ms - at >= 50 || ms - at >= 500) {
                 key = view;
                 at = ms;
                 source.render(pixels, w, h, cx, cz, scale, angle, false, EMPTY);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0
+
+- World map: tap a pin to select it and track it, dotted line to the tracked waypoint, distance, direction and Nether/Overworld coordinates for the selected spot.
+- World map: look at the Overworld, Nether and End maps, chunk grid, hide buttons, double tap to zoom, edge marker when you are off screen.
+- Fixed: zooming far out re-read map files from disk again and again and could stutter.
+- Fixed: a crash while saving could damage a map file, and a damaged map file was overwritten.
+
 ## 1.15.0
 
 - New: Visual FX tab (Effects page): HUD glow, gradient edge, soft shadow, hit pulse on the crosshair, hit and slot sparks, bar trail for Health/Hunger/XP, profile sweep.

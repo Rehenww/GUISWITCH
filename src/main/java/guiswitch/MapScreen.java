@@ -29,7 +29,13 @@ public class MapScreen extends BaseScreen {
 
     private final GuiSwitch mod;
     private double viewX, viewZ, moved, scale = LEVELS[level];
-    private boolean follow = true, pressed, list;
+    private boolean follow = true, pressed, list, options, bare;
+    private static boolean grid;
+    // dimensi lain yang sedang dilihat; null = tempat pemain berada
+    private String viewing, pickedName;
+    private Atlas other;
+    private double tapX, tapY;
+    private long tapAt;
     private int[] picked; // x, z dunia
     private String message = "";
     private long messageAt, frameAt, askAt;
@@ -67,44 +73,137 @@ public class MapScreen extends BaseScreen {
         scale += (target - scale) * Math.min(1, frameAt == 0 ? 1 : (ms - frameAt) / 90.0);
         if (Math.abs(scale - target) < target * 0.02) scale = target;
         frameAt = ms;
-        if (follow) {
+        String dim = Waypoints.dimension(mc);
+        if (dim.equals(viewing)) {
+            viewing = null;
+            other = null;
+        }
+        String shown = viewing == null ? dim : viewing;
+        if (follow && viewing == null) {
             viewX = p.method_23317();
             viewZ = p.method_23321();
         }
         spots.clear();
-        String dim = Waypoints.dimension(mc);
         Ui.batch(ctx, () -> {
             ctx.method_25294(0, 0, sw, sh, Maps.EMPTY);
-            Atlas atlas = Maps.atlas();
+            Atlas atlas = viewing == null ? Maps.atlas() : other;
             if (atlas != null) surface.show(ctx, mc, 0, 0, sw, sh, atlas, viewX, viewZ, scale, 0, 0, null);
+            if (grid && scale >= 1) chunkGrid(sw, sh);
+            if (viewing == null) trail(p, shown);
             for (Waypoints.Point w : mod.waypoints.all()) {
-                if (!w.dim.equals(dim)) continue;
+                if (!w.dim.equals(shown)) continue;
                 int x = screenX(w.x + 0.5), y = screenY(w.z + 0.5);
                 if (x < -40 || y < -20 || x > sw + 40 || y > sh + 30) continue;
                 Maps.pin(ctx, x, y, Waypoints.tint(w));
-                pill(w.name + "  " + Waypoints.distance(w, p) + " m", x, y + 3, Waypoints.tint(w));
+                if (!bare) pill(viewing == null ? w.name + "  " + Waypoints.distance(w, p) + " m" : w.name, x, y + 3, Waypoints.tint(w));
             }
-            if (mod.on("map.entities") && scale >= 0.5) {
+            if (viewing == null && mod.on("map.entities") && scale >= 0.5) {
                 int hx = screenX(p.method_23317()), hy = screenY(p.method_23321());
                 Maps.entities(ctx, mc, p, hx, hy, scale, 0, Math.max(sw, sh), false);
             }
-            int px = screenX(p.method_23317()), py = screenY(p.method_23321());
-            float pulse = ms % 1600 / 1600f;
-            int ring = 7 + Math.round(pulse * 9);
-            Ui.ring(ctx, px - ring, py - ring, ring * 2, ring * 2, ring, Ui.alpha(Theme.accent(), 1 - pulse));
-            Maps.arrow(ctx, px, py, p.method_36454());
+            if (viewing == null) you(p, sw, sh, ms);
             if (picked != null) {
                 int x = screenX(picked[0] + 0.5), y = screenY(picked[1] + 0.5), r = 6 + (int) (ms / 300 % 2);
                 Ui.ring(ctx, x - r, y - r, r * 2, r * 2, r, 0xFFFFFFFF);
                 ctx.method_25294(x - 1, y - 1, x + 1, y + 1, 0xFFFFFFFF);
             }
-            info(mc, p, dim);
+            if (bare) {
+                button(sw / 2 - 30, sh - 28, 60, 22, false, "Show", () -> bare = false);
+                return;
+            }
+            info(mc, p, dim, shown);
             compass(sw - 24, 24);
-            sideButtons(sw, sh);
+            sideButtons(sw, sh, dim);
             scaleBar(sh);
-            bottomButtons(sw, sh, mc, p);
-            if (list) waypointList(p, dim, sh);
+            bottomButtons(sw, sh, mc, p, shown);
+            if (list) waypointList(p, shown, sh);
+            if (options) optionsCard(sw, sh, mc, p, dim, shown);
             if (ms - messageAt < 2500) pill(message, sw / 2, sh - 46, Theme.accent());
+        });
+    }
+
+    /** Panah pemain; kalau di luar layar, ditempel di tepi beserta jaraknya. */
+    private void you(class_746 p, int sw, int sh, long ms) {
+        int px = screenX(p.method_23317()), py = screenY(p.method_23321());
+        if (px >= 0 && py >= 0 && px < sw && py < sh) {
+            float pulse = ms % 1600 / 1600f;
+            int ring = 7 + Math.round(pulse * 9);
+            Ui.ring(ctx, px - ring, py - ring, ring * 2, ring * 2, ring, Ui.alpha(Theme.accent(), 1 - pulse));
+            Maps.arrow(ctx, px, py, p.method_36454());
+            return;
+        }
+        double dx = px - sw / 2.0, dy = py - sh / 2.0;
+        double k = Math.min((sw / 2.0 - 44) / Math.max(1, Math.abs(dx)), (sh / 2.0 - 44) / Math.max(1, Math.abs(dy)));
+        int x = sw / 2 + (int) (dx * k), y = sh / 2 + (int) (dy * k);
+        Maps.dot(ctx, x, y, Theme.accent());
+        pill("You  " + (int) Math.round(Math.hypot(p.method_23317() - viewX, p.method_23321() - viewZ)) + " m", x, y + 5, Theme.accent());
+    }
+
+    /** Garis titik-titik dari pemain ke waypoint yang dilacak. */
+    private void trail(class_746 p, String dim) {
+        Waypoints.Point t = mod.waypoints.target();
+        if (t == null || !t.dim.equals(dim)) return;
+        int x1 = screenX(p.method_23317()), y1 = screenY(p.method_23321()), x2 = screenX(t.x + 0.5), y2 = screenY(t.z + 0.5);
+        double length = Math.hypot(x2 - x1, y2 - y1);
+        int dots = (int) Math.min(90, length / 9);
+        float move = System.currentTimeMillis() % 600 / 600f;
+        for (int i = 0; i < dots; i++) {
+            double k = (i + move) / dots;
+            int x = x1 + (int) Math.round((x2 - x1) * k), y = y1 + (int) Math.round((y2 - y1) * k);
+            ctx.method_25294(x - 1, y - 1, x + 2, y + 2, 0xB00C0E14);
+            ctx.method_25294(x, y, x + 1, y + 1, Waypoints.tint(t) | 0xFF000000);
+        }
+    }
+
+    private void chunkGrid(int sw, int sh) {
+        int first = (int) Math.floor((viewX - sw / 2.0 / scale) / 16) * 16;
+        for (int wx = first; screenX(wx) < sw; wx += 16) ctx.method_25294(screenX(wx), 0, screenX(wx) + 1, sh, 0x30FFFFFF);
+        first = (int) Math.floor((viewZ - sh / 2.0 / scale) / 16) * 16;
+        for (int wz = first; screenY(wz) < sh; wz += 16) ctx.method_25294(0, screenY(wz), sw, screenY(wz) + 1, 0x30FFFFFF);
+    }
+
+    /** Arah mata angin dari pemain ke suatu titik. */
+    static String direction(double dx, double dz) {
+        String[] names = { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        return names[Math.floorMod((int) Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)), 8)];
+    }
+
+    /** Faktor koordinat Overworld <-> Nether. */
+    static double ratio(String from, String to) {
+        boolean a = from.endsWith("the_nether"), b = to.endsWith("the_nether");
+        return a == b ? 1 : a ? 8 : 0.125;
+    }
+
+    private void view(class_310 mc, class_746 p, String here, String next) {
+        double k = ratio(viewing == null ? here : viewing, next);
+        viewX *= k;
+        viewZ *= k;
+        picked = null;
+        pickedName = null;
+        follow = false;
+        if (next.equals(here)) {
+            viewing = null;
+            other = null;
+            follow = true;
+        } else {
+            viewing = next;
+            other = new Atlas(Maps.folder(mod, mc, next));
+        }
+    }
+
+    private void optionsCard(int sw, int sh, class_310 mc, class_746 p, String here, String shown) {
+        int w = 128, x = sw - 40 - w, y = Math.max(46, sh / 2 - 40);
+        card(x, y, w, 70);
+        button(x + 4, y + 4, w - 8, 18, viewing != null, "Map: " + Island.pretty(shown), () -> {
+            List<String> all = new ArrayList<>(Arrays.asList("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"));
+            if (!all.contains(here)) all.add(here);
+            view(mc, p, here, all.get((all.indexOf(shown) + 1) % all.size()));
+        });
+        button(x + 4, y + 26, w - 8, 18, grid, grid ? "Chunk grid: On" : "Chunk grid: Off", () -> grid = !grid);
+        button(x + 4, y + 48, w - 8, 18, false, "Hide buttons", () -> {
+            bare = true;
+            options = false;
+            list = false;
         });
     }
 
@@ -123,14 +222,31 @@ public class MapScreen extends BaseScreen {
         write(s, cx - w / 2 + 5, y + 3, color);
     }
 
-    private void info(class_310 mc, class_746 p, String dim) {
+    private void info(class_310 mc, class_746 p, String here, String dim) {
         double wx = viewX + (mx - ctx.method_51421() / 2) / scale, wz = viewZ + (my - ctx.method_51443() / 2) / scale;
-        String biome = GuiSwitch.biomeName(mc, p);
+        String biome = viewing == null ? GuiSwitch.biomeName(mc, p) : null;
         String where = Island.pretty(dim) + (biome == null ? "" : "  |  " + biome);
         String at = picked != null ? "Selected  X " + picked[0] + "  Z " + picked[1]
                 : "Cursor  X " + (int) Math.floor(wx) + "  Z " + (int) Math.floor(wz);
+        // titik terpilih: jarak, arah, dan koordinat pasangannya di Nether/Overworld
+        String more = "";
+        if (picked != null) {
+            if (dim.equals(here)) {
+                double dx = picked[0] + 0.5 - p.method_23317(), dz = picked[1] + 0.5 - p.method_23321();
+                more = (int) Math.round(Math.hypot(dx, dz)) + " m " + direction(dx, dz);
+            }
+            if (!dim.endsWith("the_end")) {
+                String pair = dim.endsWith("the_nether") ? "minecraft:overworld" : "minecraft:the_nether";
+                double k = ratio(dim, pair);
+                more += (more.isEmpty() ? "" : "  |  ") + Island.pretty(pair) + " "
+                        + (int) Math.floor(picked[0] * k) + ", " + (int) Math.floor(picked[1] * k);
+            }
+            if (pickedName != null) where = pickedName;
+        }
         int w = Math.max(120, Math.max(font.method_1727(where), font.method_1727(at)) + 18);
-        card(6, 6, w, 44);
+        w = Math.min(Math.max(w, font.method_1727(more) + 18), ctx.method_51421() - 56);
+        card(6, 6, w, more.isEmpty() ? 44 : 56);
+        if (!more.isEmpty()) write(more, 12, 49, DIM);
         ctx.method_25294(12, 11, 14, 21, Theme.accent());
         write("WORLD MAP", 18, 12, 0xFFFFFFFF);
         write(where, 12, 25, DIM);
@@ -155,20 +271,25 @@ public class MapScreen extends BaseScreen {
         spots.add(new Spot(x, y, w, h, run));
     }
 
-    private void sideButtons(int sw, int sh) {
-        int x = sw - 30, y = sh / 2 - 50;
+    private void sideButtons(int sw, int sh, String here) {
+        int x = sw - 30, y = Math.max(46, sh / 2 - 64);
         button(x, y, 24, 24, false, null, () -> level = Math.min(LEVELS.length - 1, level + 1));
         ctx.method_25294(x + 7, y + 11, x + 17, y + 13, 0xFFFFFFFF);
         ctx.method_25294(x + 11, y + 7, x + 13, y + 17, 0xFFFFFFFF);
         button(x, y + 28, 24, 24, false, null, () -> level = Math.max(0, level - 1));
         ctx.method_25294(x + 7, y + 39, x + 17, y + 41, 0xFFFFFFFF);
-        button(x, y + 56, 24, 24, follow, null, () -> {
+        button(x, y + 56, 24, 24, follow && viewing == null, null, () -> {
+            viewing = null;
+            other = null;
             follow = true;
             picked = null;
+            pickedName = null;
         });
         Ui.ring(ctx, x + 6, y + 62, 12, 12, 6, 0xFFFFFFFF);
         ctx.method_25294(x + 11, y + 67, x + 13, y + 69, 0xFFFFFFFF);
         button(x, y + 84, 24, 24, list, null, () -> list = !list);
+        button(x, y + 112, 24, 24, options, null, () -> options = !options);
+        for (int i = 0; i < 3; i++) ctx.method_25294(x + 6 + i * 5, y + 123, x + 8 + i * 5, y + 125, 0xFFFFFFFF);
         for (int i = 0; i < 3; i++) {
             ctx.method_25294(x + 6, y + 90 + i * 5, x + 8, y + 92 + i * 5, 0xFFFFFFFF);
             ctx.method_25294(x + 10, y + 90 + i * 5, x + 18, y + 92 + i * 5, 0xFFFFFFFF);
@@ -186,17 +307,26 @@ public class MapScreen extends BaseScreen {
         write(blocks + " blocks", 14, sh - 24, DIM);
     }
 
-    private void bottomButtons(int sw, int sh, class_310 mc, class_746 p) {
-        button(sw / 2 - 64, sh - 28, 88, 22, picked != null, "Add waypoint", () -> {
+    private void bottomButtons(int sw, int sh, class_310 mc, class_746 p, String dim) {
+        boolean named = pickedName != null;
+        int width = named ? 88 + 6 + 58 + 6 + 46 : 88 + 6 + 46, x0 = sw / 2 - width / 2;
+        button(x0, sh - 28, 88, 22, picked != null && !named, "Add waypoint", () -> {
             int x = picked != null ? picked[0] : (int) Math.floor(viewX), z = picked != null ? picked[1] : (int) Math.floor(viewZ);
             mod.waypoints.world(mc);
             // tinggi titik yang jauh tidak diketahui, pakai tinggi pemain
-            Waypoints.Point made = mod.waypoints.add("", x, (int) Math.floor(p.method_23318()), z, Waypoints.dimension(mc));
+            Waypoints.Point made = mod.waypoints.add("", x, (int) Math.floor(p.method_23318()), z, dim);
             message = made == null ? "Waypoint list is full" : made.name + " added";
             messageAt = System.currentTimeMillis();
             picked = null;
+            pickedName = null;
         });
-        button(sw / 2 + 30, sh - 28, 46, 22, false, "Close", this::method_25419);
+        if (named) {
+            Waypoints.Point target = mod.waypoints.target();
+            boolean tracked = target != null && target.name.equals(pickedName);
+            button(x0 + 94, sh - 28, 58, 22, tracked, tracked ? "Untrack" : "Track",
+                    () -> mod.waypoints.track(tracked ? "" : pickedName));
+        }
+        button(x0 + width - 46, sh - 28, 46, 22, false, "Close", this::method_25419);
     }
 
     private void waypointList(class_746 p, String dim, int sh) {
@@ -236,6 +366,7 @@ public class MapScreen extends BaseScreen {
                 viewX = w.x + 0.5;
                 viewZ = w.z + 0.5;
                 picked = new int[] { w.x, w.z };
+                pickedName = w.name;
             }));
         }
     }
@@ -268,12 +399,39 @@ public class MapScreen extends BaseScreen {
 
     @Override
     protected boolean release(double x, double y, int button) {
-        if (pressed && moved <= 3) {
-            picked = new int[] { (int) Math.floor(viewX + (x - field_22789 / 2) / scale),
-                    (int) Math.floor(viewZ + (y - field_22790 / 2) / scale) };
-        }
+        if (pressed && moved <= 3) tap(x, y, System.currentTimeMillis());
         pressed = false;
         return true;
+    }
+
+    /** Ketuk penanda untuk memilih waypoint, ketuk dua kali untuk memperbesar di titik itu. */
+    private void tap(double x, double y, long now) {
+        double wx = viewX + (x - field_22789 / 2) / scale, wz = viewZ + (y - field_22790 / 2) / scale;
+        boolean twice = now - tapAt < 350 && Math.hypot(x - tapX, y - tapY) < 12;
+        tapAt = twice ? 0 : now;
+        tapX = x;
+        tapY = y;
+        if (twice) {
+            if (level < LEVELS.length - 1) level++;
+            follow = false;
+            viewX = wx;
+            viewZ = wz;
+            return;
+        }
+        picked = new int[] { (int) Math.floor(wx), (int) Math.floor(wz) };
+        pickedName = null;
+        String dim = viewing != null ? viewing : Waypoints.dimension(class_310.method_1551());
+        double best = 13;
+        for (Waypoints.Point w : mod.waypoints.all()) {
+            if (!w.dim.equals(dim)) continue;
+            // kepala penanda ada sedikit di atas titiknya
+            double dx = (w.x + 0.5 - wx) * scale, dy = (w.z + 0.5 - wz) * scale - 6;
+            if (Math.hypot(dx, dy) < best) {
+                best = Math.hypot(dx, dy);
+                picked = new int[] { w.x, w.z };
+                pickedName = w.name;
+            }
+        }
     }
 
     @Override
