@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.18.0
+
+- New: explosion effects for TNT, creepers, End crystals, beds and other explosions: shockwave, rising fireball, sparks and smoke, screen flash and HUD shake. Styles Fire, Soul, Magic, Confetti or Off, under Effects, Visual FX.
+
 ## 1.17.1
 
 - Fixed: the Health/Hunger/XP bar trail disappeared when the game stuttered.

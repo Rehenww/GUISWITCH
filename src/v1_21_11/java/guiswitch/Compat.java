@@ -12,6 +12,12 @@ public final class Compat {
 
     private static class_304.class_11900 category;
 
+    /** Partikel bawaan menurut namanya; null kalau tidak ada. */
+    static class_2394 particle(String id) {
+        Object found = net.minecraft.class_7923.field_41180.method_63535(class_2960.method_60656(id));
+        return found instanceof class_2394 ? (class_2394) found : null;
+    }
+
     static void push(class_332 ctx) { ctx.method_51448().pushMatrix(); }
 
     static void pop(class_332 ctx) { ctx.method_51448().popMatrix(); }

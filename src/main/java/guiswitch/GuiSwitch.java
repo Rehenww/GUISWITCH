@@ -110,6 +110,7 @@ public class GuiSwitch implements ClientModInitializer {
                 Maps.tick(this, client);
                 Helpers.tick(this, client);
                 Vfx.tick(client);
+                Blast.tick(client);
                 ChatTab.tick(client);
                 if (client.field_1724 == null) Cinema.reset();
             }
@@ -181,7 +182,7 @@ public class GuiSwitch implements ClientModInitializer {
                 Ui.batch(ctx, () -> {
                     long hitTime = System.currentTimeMillis();
                     DamageFx.draw(ctx, hitTime);
-                    float shake = DamageFx.shake(hitTime);
+                    float shake = DamageFx.shake(hitTime) + Blast.shake(hitTime);
                     Compat.push(ctx);
                     Compat.translate(ctx, shake, 0);
                     frame(ctx, mc);
@@ -189,7 +190,10 @@ public class GuiSwitch implements ClientModInitializer {
                     if (Cinema.amount() <= 0) {
                         waypoints.markers(ctx, mc);
                         damage.draw(ctx, mc);
-                        if (mc.field_1755 == null) Vfx.draw(ctx);
+                        if (mc.field_1755 == null) {
+                            Blast.draw(ctx);
+                            Vfx.draw(ctx);
+                        }
                     }
                     reveal(ctx, mc);
                     if (Cinema.amount() <= 0 && mc.field_1755 == null) LiteMiner.hud(ctx, mc.field_1772, hitTime);

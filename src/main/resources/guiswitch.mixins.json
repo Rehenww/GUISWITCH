@@ -19,7 +19,8 @@
     "HandMixin",
     "ChatHudMixin",
     "TabMixin",
-    "FadeMixin"
+    "FadeMixin",
+    "BlastMixin"
   ],
   "injectors": {
     "defaultRequire": 0

@@ -8,6 +8,12 @@ import net.minecraft.*;
 final class Compat {
     private Compat() {}
 
+    /** Partikel bawaan menurut namanya; null kalau tidak ada. */
+    static class_2394 particle(String id) {
+        Object found = net.minecraft.class_7923.field_41180.method_10223(class_2960.method_60656(id));
+        return found instanceof class_2394 ? (class_2394) found : null;
+    }
+
     static void push(class_332 ctx) { ctx.method_51448().method_22903(); }
 
     static void pop(class_332 ctx) { ctx.method_51448().method_22909(); }

@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.17.1", "Minimap and world map" };
+            "GuiSwitch 1.18.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -938,7 +938,7 @@ public class Menu extends BaseScreen {
         List<Object[]> out = new ArrayList<>();
         Object[][] fixed = {
             { "HUD enabled", 0, "hud" }, { "Dynamic Island", ISLAND, "island" }, { "UI animations", EFFECTS, "ui.anim" },
-            { "Visual effects", EFFECTS, "ui.fx" }, { "HUD glow and gradient", EFFECTS, "vfx.glow", "vfx shadow neon" }, { "Particles: hit and slot sparks", EFFECTS, "vfx.hit", "partikel" }, { "Crosshair hit pulse", EFFECTS, "vfx.cross" }, { "Health, hunger, XP bar trail", EFFECTS, "vfx.trail", "animasi" }, { "RGB block outline", EFFECTS, "blockrgb" },
+            { "Visual effects", EFFECTS, "ui.fx" }, { "Explosion effects (TNT, creeper)", EFFECTS, null, "ledakan tnt creeper blast" }, { "HUD glow and gradient", EFFECTS, "vfx.glow", "vfx shadow neon" }, { "Particles: hit and slot sparks", EFFECTS, "vfx.hit", "partikel" }, { "Crosshair hit pulse", EFFECTS, "vfx.cross" }, { "Health, hunger, XP bar trail", EFFECTS, "vfx.trail", "animasi" }, { "RGB block outline", EFFECTS, "blockrgb" },
             { "Remove dark backgrounds", EXTRAS, "nodark" }, { "Reset settings", 0, null },
             { "HUD type: transparent, dynamic, outline, text, neo", HUD, null },
             { "Pet: cat, dog, bird", EXTRAS, null, "kucing anjing burung companion" },
@@ -1138,7 +1138,16 @@ public class Menu extends BaseScreen {
                 v -> mod.put("vfx.power", v));
         button("Per element on/off", right, y + 6 * step, two, Theme.accent(),
                 () -> class_310.method_1551().method_1507(new Elements(mod)));
-        text("Bar trail is for the Health, Hunger and Experience HUD elements.", cx + 4, y + 7 * step + 3, 1, GREY);
+        int blast = Blast.style(), half2 = (two - 6) / 2;
+        cycle("Explosion FX", Blast.STYLES[blast], cx, y + 7 * step, two, () -> mod.set("blast.style", (blast + 1) % Blast.STYLES.length));
+        button(mod.on("blast.flash") ? "Flash: On" : "Flash: Off", right, y + 7 * step, half2, 0xFF56627A, () -> {
+            mod.flip("blast.flash");
+            mod.save();
+        });
+        button("Test blast", right + half2 + 6, y + 7 * step, half2, Theme.accent(), () -> {
+            class_310.method_1551().method_1507(null);
+            Blast.test();
+        });
     }
 
     private void autoPage(int cx, int right, int two, int cw, int y) {
