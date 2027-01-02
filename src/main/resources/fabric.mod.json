@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "guiswitch",
-  "version": "1.16.0+1.21.1",
+  "version": "1.17.0+1.21.1",
   "name": "GuiSwitch",
   "description": "Customizable HUD with drag-and-drop editor, Dynamic Island, item cooldowns, cinematic mode, waypoints, crosshair studio, pets and cosmetics. Client side only.",
   "icon": "assets/guiswitch/icon.png",

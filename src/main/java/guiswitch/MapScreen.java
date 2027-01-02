@@ -192,15 +192,18 @@ public class MapScreen extends BaseScreen {
     }
 
     private void optionsCard(int sw, int sh, class_310 mc, class_746 p, String here, String shown) {
-        int w = 128, x = sw - 40 - w, y = Math.max(46, sh / 2 - 40);
-        card(x, y, w, 70);
+        int w = 128, x = sw - 40 - w, y = Math.max(46, sh / 2 - 52);
+        card(x, y, w, 92);
         button(x + 4, y + 4, w - 8, 18, viewing != null, "Map: " + Island.pretty(shown), () -> {
             List<String> all = new ArrayList<>(Arrays.asList("minecraft:overworld", "minecraft:the_nether", "minecraft:the_end"));
             if (!all.contains(here)) all.add(here);
             view(mc, p, here, all.get((all.indexOf(shown) + 1) % all.size()));
         });
         button(x + 4, y + 26, w - 8, 18, grid, grid ? "Chunk grid: On" : "Chunk grid: Off", () -> grid = !grid);
-        button(x + 4, y + 48, w - 8, 18, false, "Hide buttons", () -> {
+        int cave = Math.floorMod(mod.number("map.cave", 0), Maps.CAVE_NAMES.length);
+        button(x + 4, y + 48, w - 8, 18, cave == 2, "Cave map: " + Maps.CAVE_NAMES[cave],
+                () -> mod.set("map.cave", (cave + 1) % Maps.CAVE_NAMES.length));
+        button(x + 4, y + 70, w - 8, 18, false, "Hide buttons", () -> {
             bare = true;
             options = false;
             list = false;
@@ -225,7 +228,7 @@ public class MapScreen extends BaseScreen {
     private void info(class_310 mc, class_746 p, String here, String dim) {
         double wx = viewX + (mx - ctx.method_51421() / 2) / scale, wz = viewZ + (my - ctx.method_51443() / 2) / scale;
         String biome = viewing == null ? GuiSwitch.biomeName(mc, p) : null;
-        String where = Island.pretty(dim) + (biome == null ? "" : "  |  " + biome);
+        String where = Island.pretty(dim) + (viewing == null && Maps.caving() ? "  |  Cave" : biome == null ? "" : "  |  " + biome);
         String at = picked != null ? "Selected  X " + picked[0] + "  Z " + picked[1]
                 : "Cursor  X " + (int) Math.floor(wx) + "  Z " + (int) Math.floor(wz);
         // titik terpilih: jarak, arah, dan koordinat pasangannya di Nether/Overworld

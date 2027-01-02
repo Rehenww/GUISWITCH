@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.16.0", "Minimap and world map" };
+            "GuiSwitch 1.17.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -801,7 +801,7 @@ public class Menu extends BaseScreen {
             hit(x, top, dw, 18, () -> mod.set("mine.color", n));
         }
         text("Own world only. Chests and liquids are skipped.", cx + 4, y + 222, 1, GREY);
-        text("Stops before the tool breaks.", cx + 4, y + 234, 1, GREY);
+        text("Stops before the tool breaks.", cx + 4, y + 244, 1, GREY);
     }
 
     private void mapPage(int cx, int right, int two, int cw, int y) {
@@ -815,10 +815,13 @@ public class Menu extends BaseScreen {
         segments(Maps.SIZE_NAMES, Math.floorMod(mod.number("map.size", 1), Maps.SIZE_NAMES.length), cx, y + 108, cw, n -> mod.set("map.size", n));
         text("Zoom", cx + 4, y + 140, 1, GREY);
         segments(Maps.ZOOM_NAMES, Math.floorMod(mod.number("map.zoom", 1), Maps.ZOOM_NAMES.length), cx, y + 151, cw, n -> mod.set("map.zoom", n));
-        button("Open world map (J)", cx, y + 186, two, Theme.accent(),
+        int cave = Math.floorMod(mod.number("map.cave", 0), Maps.CAVE_NAMES.length);
+        button("Cave map: " + Maps.CAVE_NAMES[cave], cx, y + 182, cw, 0xFF56627A,
+                () -> mod.set("map.cave", (cave + 1) % Maps.CAVE_NAMES.length));
+        button("Open world map (J)", cx, y + 212, two, Theme.accent(),
                 () -> class_310.method_1551().method_1507(new MapScreen(mod)));
-        button("Add waypoint here", right, y + 186, two, Theme.accent(), () -> mod.waypoints.addHere());
-        text("The map remembers places you have been.", cx + 4, y + 222, 1, GREY);
+        button("Add waypoint here", right, y + 212, two, Theme.accent(), () -> mod.waypoints.addHere());
+        text("The map remembers places you have been.", cx + 4, y + 244, 1, GREY);
     }
 
     static final String[] HUD_TABS = { "Basics", "Status", "World", "Info", "Look" };
@@ -973,7 +976,7 @@ public class Menu extends BaseScreen {
             { "Auto sprint", EXTRAS, "sprint.auto", "lari run" }, { "Mob spawn marks", EXTRAS, "spawns", "light overlay cahaya gelap" },
             { "Bedtime and inventory full alerts", ISLAND, null, "tidur sleep penuh" },
             { "Minimap", MAP, "minimap", "peta map radar" }, { "World map", MAP, null, "peta besar" },
-            { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" },
+            { "Minimap rotate, shape, size, zoom", MAP, null, "putar bulat kotak" }, { "Minimap mobs and players", MAP, "map.entities" }, { "Cave map", MAP, null, "goa underground" },
             { "LiteMiner outline color", MINE, null, "warna rainbow" },
             { "Keys and about", ABOUT, null, "credit version" } };
         for (Object[] f : fixed) out.add(f);

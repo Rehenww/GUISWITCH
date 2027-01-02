@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.17.0
+
+- New: cave map for the minimap and world map. It turns on by itself underground (Auto), or set Off / Always. Saved in layers 16 blocks high, separate from the surface map.
+
 ## 1.16.0
 
 - World map: tap a pin to select it and track it, dotted line to the tracked waypoint, distance, direction and Nether/Overworld coordinates for the selected spot.

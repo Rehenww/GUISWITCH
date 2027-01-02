@@ -21,6 +21,37 @@ final class Maps {
     private static String where = "";
     private static int next, ticks;
     private static boolean broken;
+    static final String[] CAVE_NAMES = { "Auto", "Off", "Always" };
+    private static final int SOLID = 0xFF2B2D35, PIT = 0xFF08090C;
+    private static boolean under;
+    private static int doubt, band = Integer.MIN_VALUE;
+
+    /** true kalau peta yang sedang direkam adalah peta goa. */
+    static boolean caving() {
+        return under;
+    }
+
+    /** Di bawah tanah: kepala tanpa cahaya langit dan jauh di bawah permukaan; ditahan sebentar supaya tidak kedip. */
+    private static void detect(GuiSwitch mod, class_310 mc, class_746 p, String dim) {
+        int mode = Math.floorMod(mod.number("map.cave", 0), CAVE_NAMES.length);
+        boolean roofless = !dim.equals("minecraft:the_nether") && !dim.equals("minecraft:the_end");
+        int x = (int) Math.floor(p.method_23317()), feet = (int) Math.floor(p.method_23318()), z = (int) Math.floor(p.method_23321());
+        if (mode != 0 || !roofless) {
+            under = mode == 2 && roofless;
+            doubt = 0;
+        } else {
+            boolean deep = mc.field_1687.method_8314(class_1944.field_9284, new class_2338(x, feet + 1, z)) == 0
+                    && feet < mc.field_1687.method_8624(class_2902.class_2903.field_13202, x, z) - 4;
+            doubt = deep == under ? 0 : doubt + 1;
+            if (doubt > 30) {
+                under = deep;
+                doubt = 0;
+            }
+        }
+        // lapisan setinggi 16 blok; baru pindah setelah jelas keluar dari lapisan lama
+        if (!under) band = Integer.MIN_VALUE;
+        else if (band == Integer.MIN_VALUE || feet < band * 16 - 4 || feet > band * 16 + 19) band = Math.floorDiv(feet, 16);
+    }
     private static final Surface mini = new Surface("map_mini");
 
     private Maps() {}
@@ -68,7 +99,8 @@ final class Maps {
         if (!mod.on("minimap") && !(mc.field_1755 instanceof MapScreen)) return;
         try {
             String dim = Waypoints.dimension(mc);
-            String now = mod.waypoints.world(mc) + "/" + dim.replaceAll("[^\\p{L}\\p{N}]", "_");
+            detect(mod, mc, p, dim);
+            String now = mod.waypoints.world(mc) + "/" + dim.replaceAll("[^\\p{L}\\p{N}]", "_") + (under ? "_cave" + band : "");
             if (!now.equals(where)) {
                 save();
                 where = now;
@@ -96,6 +128,10 @@ final class Maps {
     private static void scan(class_310 mc, class_746 p, int cx, int cz, boolean cave) {
         class_638 world = mc.field_1687;
         if (!world.method_8393(cx, cz)) return;
+        if (under) {
+            scanCave(world, p, cx, cz);
+            return;
+        }
         int[] colors = new int[256], north = new int[16];
         class_2338.class_2339 at = new class_2338.class_2339();
         int feet = (int) Math.floor(p.method_23318());
@@ -146,6 +182,37 @@ final class Maps {
                 }
                 north[x] = cave ? Integer.MIN_VALUE : top;
                 west = cave ? Integer.MIN_VALUE : top;
+            }
+        }
+        atlas.put(cx, cz, colors);
+    }
+
+    /** Irisan goa setinggi pemain: lantai berwarna, batu pejal abu gelap, jurang hitam. */
+    private static void scanCave(class_638 world, class_746 p, int cx, int cz) {
+        int[] colors = new int[256];
+        class_2338.class_2339 at = new class_2338.class_2339();
+        int feet = (int) Math.floor(p.method_23318());
+        for (int z = 0; z < 16; z++) {
+            for (int x = 0; x < 16; x++) {
+                int bx = cx * 16 + x, bz = cz * 16 + z, color = SOLID;
+                boolean air = false;
+                for (int y = feet + 2; y >= feet - 10; y--) {
+                    at.method_10103(bx, y, bz);
+                    class_2680 state = world.method_8320(at);
+                    boolean wet = !state.method_26227().method_15769();
+                    if (state.method_26215()) {
+                        air = true;
+                        color = PIT;
+                        continue;
+                    }
+                    // lava dan air di dinding atau lantai selalu ditampilkan
+                    if (!air && !wet) continue;
+                    int map = state.method_26205(world, at).field_16011;
+                    if (map == 0) continue;
+                    color = MapArt.terrain(map == 0x4040FF ? 0x3B6FD0 : map, 64 + Math.max(-8, y + 1 - feet) * 2, 64, 64, bx, bz, 0.08);
+                    break;
+                }
+                colors[z * 16 + x] = color;
             }
         }
         atlas.put(cx, cz, colors);
