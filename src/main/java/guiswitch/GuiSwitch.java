@@ -326,10 +326,12 @@ public class GuiSwitch implements ClientModInitializer {
             Compat.translate(ctx, -cx, -cy);
         }
         Vfx.element = drawing ? key : null;
+        HudStyle.key = key;
         try {
             return element(key, ctx, mc, x, y);
         } finally {
             Vfx.element = null;
+            HudStyle.key = null;
             if (push) Compat.pop(ctx);
             tint = 0;
             fade = 1;
@@ -577,7 +579,7 @@ public class GuiSwitch implements ClientModInitializer {
 
     /** Kembalikan satu elemen ke posisi dan gaya bawaan. */
     void reset(String key) {
-        for (String end : new String[] { ".x", ".y", ".s", ".c", ".a", ".r", ".fx" }) cfg.remove(key + end);
+        for (String end : new String[] { ".x", ".y", ".s", ".c", ".a", ".r", ".fx", ".th" }) cfg.remove(key + end);
         if (key.equals("island")) cfg.remove("island.size");
     }
 
@@ -705,7 +707,7 @@ public class GuiSwitch implements ClientModInitializer {
     void reset() {
         cfg.stringPropertyNames().stream().filter(k -> k.endsWith(".x") || k.endsWith(".y") || k.endsWith(".s")
                         || k.endsWith(".c") || k.endsWith(".a") || k.endsWith(".r")
-                        || k.endsWith(".fx"))
+                        || k.endsWith(".fx") || k.endsWith(".th"))
                 .forEach(cfg::remove);
     }
 
@@ -1246,6 +1248,16 @@ public class GuiSwitch implements ClientModInitializer {
     /** Latar satu kotak HUD menurut jenisnya. */
     static void panel(class_332 ctx, int type, int x, int y, int w, int h, int r, float a) {
         int round = Math.max(0, Math.min(cornerFor(type), Math.min(w, h) / 2));
+        int theme = HudStyle.key == null || HudStyle.key.equals("island") ? HudStyle.CLASSIC : HudStyle.current();
+        if (theme != HudStyle.CLASSIC) {
+            // tema menggantikan latar bawaan; kotak yang nyaris siku diberi sedikit lengkung
+            if (corner < 0 && instance.number("hud.round", -1) < 0 && cornerFor(type) <= 1) round = Math.min(4, Math.min(w, h) / 2);
+            Vfx.under(ctx, x, y, w, h, round, a);
+            HudStyle.paint(ctx, theme, x, y, w, h, round, a);
+            HudStyle.line(ctx, x, y, w, h, round, a);
+            Vfx.over(ctx, x, y, w, h, round, a);
+            return;
+        }
         if (type != TEXT) Vfx.under(ctx, x, y, w, h, round, a);
         switch (type) {
             case CLEAR: // latar VCraft
@@ -1262,17 +1274,18 @@ public class GuiSwitch implements ClientModInitializer {
             }
             case OUTLINE:
                 Ui.round(ctx, x, y, w, h, round, bg(0x20000000, a));
-                Ui.ring(ctx, x, y, w, h, round, Ui.alpha(instance.accent(), a));
+                HudStyle.edge(ctx, x, y, w, h, round, Ui.alpha(instance.accent(), a));
                 break;
             case TEXT:
                 break;
             case NEO: { // gelap bening bernuansa tema, dengan garis terang tipis
                 Ui.round(ctx, x, y, w, h, round, bg(0xB8000000 | Ui.mix(0x0D1117, Theme.accent(), 0.12f) & 0xFFFFFF, a));
-                Ui.ring(ctx, x, y, w, h, round, Ui.alpha(0x46FFFFFF, a));
+                HudStyle.edge(ctx, x, y, w, h, round, Ui.alpha(0x46FFFFFF, a));
                 if (w > round * 2 + 4) ctx.method_25294(x + round, y + 1, x + w - round, y + 2, Ui.alpha(0x26FFFFFF, a));
                 break;
             }
         }
+        HudStyle.line(ctx, x, y, w, h, round, a);
         if (type != TEXT) Vfx.over(ctx, x, y, w, h, round, a);
     }
 

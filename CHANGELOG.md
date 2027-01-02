@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.20.0
+- Added: a thin accent line on top of HUD boxes (on by default), with its own color, thickness 1-4 and on/off.
+- Added: HUD themes Transparent, Glass, Solid, Minimal, Gradient, Neon and Custom ("Classic" keeps the old look).
+- Added: a theme per HUD element in Per element settings.
+- Added: custom theme fill color, border color, border on/off and opacity.
+- Added: "Themes" tab on the HUD page.
+- Changed: smoother rounded HUD borders; boxes fade in when the theme changes.
+- Glass is a frosted-glass look without real blur.
+
 ## 1.19.0
 - Added: mobs and players on the maps now show their head, cut from the game's own textures (resource packs included).
 - Added: mob names under the heads on the world map (zoom 1x and closer).

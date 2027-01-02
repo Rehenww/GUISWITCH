@@ -24,7 +24,7 @@ public class Menu extends BaseScreen {
             "Sky themes, clouds and dropped items", "Saved places, distance and markers",
             "Switch HUD presets by what is happening", "Show, fade and move chat and the tab list",
             "Shapeless, 3x3, tunnel and stairs",
-            "GuiSwitch 1.19.0", "Minimap and world map" };
+            "GuiSwitch 1.20.0", "Minimap and world map" };
     /** Gaya menu yang bisa dipilih pemain; bawaannya papan blok. */
     static final String[] STYLES = { "Folders", "Icon rail", "Top tabs", "Block board" };
     private static final int FOLDERS = 0, RAIL = 1, TABS = 2, BOARD = 3, ABOUT = 19;
@@ -667,12 +667,14 @@ public class Menu extends BaseScreen {
         Ui.smooth(ctx, x, y, w, h, 10, a(0xFF5E7F9E));
         ctx.method_25294(x + 4, y + h / 2, x + w - 4, y + h - 4, a(0xFF5C7F3A));
         int type = GuiSwitch.type();
+        HudStyle.key = "preview"; // pratinjau memakai tema HUD dan garis atas yang dipilih
         GuiSwitch.panel(ctx, type, x + w / 2 - 55, y + 6, 110, 16, 8, alpha);
         Ui.smooth(ctx, x + w / 2 - 48, y + 11, 6, 6, 3, a(0xFFFFC857));
         text("12:00   Day 1", x + w / 2 - 38, y + 10, 1, WHITE);
         GuiSwitch.panel(ctx, type, x + 10, y + h - 22, 74, 15, 6, alpha);
         text("Preview HUD", x + 14, y + h - 18, 1, WHITE);
         GuiSwitch.panel(ctx, type, x + w - 64, y + h - 24, 52, 18, 6, alpha);
+        HudStyle.key = null;
         Ui.smooth(ctx, x + w - 56, y + h - 17, 36, 4, 2, a(Theme.accent()));
         alpha = keep;
     }
@@ -824,7 +826,7 @@ public class Menu extends BaseScreen {
         text("The map remembers places you have been.", cx + 4, y + 244, 1, GREY);
     }
 
-    static final String[] HUD_TABS = { "Basics", "Status", "World", "Info", "Look" };
+    static final String[] HUD_TABS = { "Basics", "Status", "World", "Info", "Look", "Themes" };
     static final String[][] HUD_GROUPS = {
         { "fps", "coords", "compass", "island", "armor", "mainhand", "offhand", "itemname", "cooldown", "arrows" },
         { "health", "hunger", "saturation", "xp", "effects", "speed", "keys", "keyboard", "cps", "ping" },
@@ -869,6 +871,10 @@ public class Menu extends BaseScreen {
                     () -> class_310.method_1551().method_1507(new Elements(mod)));
             return;
         }
+        if (hudTab > HUD_GROUPS.length) {
+            themesTab(cx, cw, y);
+            return;
+        }
         int type = GuiSwitch.type();
         int fifth = (cw - 24) / 5;
         text("HUD shape", cx + 4, y, 1, GREY);
@@ -888,6 +894,53 @@ public class Menu extends BaseScreen {
                 () -> mod.set("hud.bg", (bg + 1) % GuiSwitch.BACKGROUNDS.length));
         slider("HUD opacity", mod.number("hud.alpha", 100), 20, 100, "%", Theme.accent(), right, y + 100, two,
                 v -> mod.put("hud.alpha", v));
+    }
+
+    private static final String[] THEME_TABS = { "Top line", "Custom theme" };
+    private static int themeTab;
+
+    /** Tab "Themes": pilih tema HUD, atur garis atas, dan warna tema Custom. */
+    private void themesTab(int cx, int cw, int y) {
+        int four = (cw - 18) / 4, now = HudStyle.global();
+        rh = 22;
+        for (int i = 0; i < HudStyle.THEMES.length; i++) {
+            int n = i;
+            button(HudStyle.THEMES[i], cx + (i % 4) * (four + 6), y + (i / 4) * 26, four,
+                    i == now ? Theme.accent() : 0xFF56627A, () -> HudStyle.choose(mod, n));
+        }
+        segments(THEME_TABS, themeTab, cx, y + 56, cw, n -> themeTab = n);
+        int two = (cw - 6) / 2, right = cx + two + 6;
+        rh = 24;
+        if (themeTab == 0) {
+            toggle("Top accent line", "accentline", cx, y + 86, two);
+            toggle("Use theme color", "accentline.theme", right, y + 86, two);
+            slider("Thickness", mod.number("accentline.h", 2), 1, 4, "", Theme.accent(), cx, y + 114, cw,
+                    v -> mod.put("accentline.h", v));
+            rgb("Line ", "accentline.color", HudStyle.LINE_DEFAULT, cx, cw, y + 142);
+        } else {
+            rgb("Fill ", "hudc.fill", HudStyle.FILL_DEFAULT, cx, cw, y + 86);
+            rgb("Border ", "hudc.bcolor", HudStyle.BORDER_DEFAULT, cx, cw, y + 114);
+            slider("Opacity", mod.number("hudc.op", 70), 0, 100, "%", Theme.accent(), cx, y + 142, two,
+                    v -> mod.put("hudc.op", v));
+            toggle("Border", "hudc.border", right, y + 142, two);
+        }
+        rh = 27;
+        // pratinjau memakai tema dan garis yang sedang dipilih
+        preview(cx, y + 169, cw, 48);
+        text("One theme per HUD: Per element settings", cx + 4, y + 222, 1, GREY);
+    }
+
+    private void rgb(String label, String key, int def, int cx, int cw, int y) {
+        int three = (cw - 12) / 3, color = mod.number(key, def);
+        int[] tone = { 0xFFFF6B6B, 0xFF6EE787, 0xFF6BA8FF };
+        String[] channel = { "R", "G", "B" };
+        for (int i = 0; i < 3; i++) {
+            int shift = 16 - i * 8;
+            slider(label + channel[i], color >> shift & 255, 0, 255, "", tone[i], cx + i * (three + 6), y, three, v -> {
+                mod.put(key, mod.number(key, def) & ~(255 << shift) | v << shift);
+                if (key.equals("accentline.color") && mod.on("accentline.theme")) mod.flip("accentline.theme");
+            });
+        }
     }
 
     private void skyPage(int cx, int cw, int y) {
@@ -948,7 +1001,7 @@ public class Menu extends BaseScreen {
             { "Chat: show, hide, auto-hide, position", CHAT, "chat.show" }, { "Tab list: show, pin, opacity", CHAT, "tab.show" },
             { "Transitions: fade, slide, scale, easing", EFFECTS, null, "animasi durasi" }, { "Combat HUD", EFFECTS, "combat.on", "low health" },
             { "Menu background", EFFECTS, null, "latar" }, { "Damage HUD effect", EFFECTS, null, "damage hit" },
-            { "Selected slot animation", EFFECTS, null, "hotbar" }, { "Hotbar spacing", EFFECTS, null, "slot" }, { "Per element settings", HUD, null, "toggle elemen" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
+            { "Selected slot animation", EFFECTS, null, "hotbar" }, { "Hotbar spacing", EFFECTS, null, "slot" }, { "Per element settings", HUD, null, "toggle elemen" }, { "HUD themes: glass, solid, neon, gradient", HUD, null, "tema" }, { "HUD top accent line", HUD, "accentline", "garis warna atas" }, { "HUD opacity", HUD, null }, { "Opacity per HUD element", HUD, null, "transparan satu satu" }, { "HUD see-through or solid", HUD, null, "transparan transparent" }, { "Layout editor: move and resize", HUD, null, "drag position size" },
             { "Island size, opacity, duration", ISLAND, null }, { "Island position", ISLAND, null },
             { "Island shape: notch or floating", ISLAND, null, "poni" },
             { "Compact island when idle", ISLAND, "island.compact" }, { "Notification history", NOTIFICATIONS, null },
